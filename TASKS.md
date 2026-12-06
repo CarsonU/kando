@@ -44,38 +44,38 @@
 - [x] **Add backend tests (`server/index.mjs`)**
   - Use Node's built-in `node --test` runner (zero dependencies) to test `/api/health`, `/api/version`, `/api/board` GET/PUT, payload size limits, invalid JSON/shape handling, and persistence across reloads.
 
-- [x] **Add linting & formatting (`package.json`)**
+- [ ] **Add linting & formatting (`package.json`)**
   - Configure ESLint (with TypeScript & React hooks rules) and/or Prettier so code style and hook dependency issues are caught automatically.
 
 ## 4. User Experience & Flow
 
-- [x] **Add confirmation or Undo toast for destructive card/column actions (`src/components/Card.tsx`, `src/components/Column.tsx`)**
+- [ ] **Add confirmation or Undo toast for destructive card/column actions (`src/components/Card.tsx`, `src/components/Column.tsx`)**
   - Deleting a card (`×`) currently removes it permanently with no confirmation or Undo.
   - "Archive all" in a column header also archives every card immediately without confirmation or Undo.
   - Add an Undo toast (or confirmation prompt) so accidental clicks are recoverable.
 
-- [x] **Support touch & keyboard card movement (`src/components/Card.tsx`, `src/components/Board.tsx`, `src/components/Column.tsx`)**
+- [ ] **Support touch & keyboard card movement (`src/components/Card.tsx`, `src/components/Board.tsx`, `src/components/Column.tsx`)**
   - HTML5 `draggable` does not work on mobile/touch devices and is not keyboard-accessible.
   - Add a "Move to column…" menu on cards (and/or pointer/touch drag + keyboard shortcuts) so cards can be moved without a mouse.
 
-- [x] **Make card editing discoverable on touch and keyboard (`src/components/Card.tsx`)**
+- [ ] **Make card editing discoverable on touch and keyboard (`src/components/Card.tsx`)**
   - Editing currently requires double-clicking the card title (`onDoubleClick`).
   - Add an explicit edit action button (or `Enter` to edit when focused) alongside double-click.
 
-- [x] **Add text search and quick filters (`src/components/BoardToolbar.tsx`, `src/components/Archive.tsx`)**
+- [ ] **Add text search and quick filters (`src/components/BoardToolbar.tsx`, `src/components/Archive.tsx`)**
   - Add a search input to filter cards by title on the board and in the Archive modal.
   - Consider quick filters for Priority, Overdue/Due soon, and Untagged cards.
 
-- [x] **Persist view preferences in `localStorage` (`src/App.tsx`)**
+- [ ] **Persist view preferences in `localStorage` (`src/App.tsx`)**
   - Persist `viewMode`, `sortByDue`, and `filterTagIds` in `localStorage` (similar to `useCollapsedColumns`) so refreshing doesn't reset the user's active view and filters.
 
-- [x] **Show column context in Tag View (`src/components/TagColumn.tsx`, `src/components/Card.tsx`)**
+- [ ] **Show column context in Tag View (`src/components/TagColumn.tsx`, `src/components/Card.tsx`)**
   - Display a subtle column badge on cards when viewed in "By tag" mode.
   - Indicate which column new cards will be added to when creating a card from Tag View (currently silently added to `columns[0]`).
 
-- [x] **Clarify drag behavior when `Sort by due date` is active (`src/components/Column.tsx`)**
+- [ ] **Clarify drag behavior when `Sort by due date` is active (`src/components/Column.tsx`)**
   - Reordering cards within a column while `sortByDue` is enabled updates `column.cardIds` but `orderCards()` immediately re-sorts them, making the card snap back.
   - Show a subtle hint or disable intra-column reorder while sorted by due date.
 
-- [x] **Add bulk actions in Archive (`src/components/Archive.tsx`)**
+- [ ] **Add bulk actions in Archive (`src/components/Archive.tsx`)**
   - Add "Empty archive" / bulk delete (with confirmation) and/or bulk restore so managing a large archive doesn't require clicking one item at a time.
