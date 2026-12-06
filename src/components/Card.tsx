@@ -15,6 +15,8 @@ interface CardProps {
   onDragEnd?: () => void;
   /** When true the card cannot be dragged (used by the read-only tag view). */
   disableDrag?: boolean;
+  /** Optional column name badge shown on the card (used in Tag View). */
+  columnLabel?: string;
 }
 
 type DueStatus = 'overdue' | 'today' | 'upcoming';
@@ -43,6 +45,7 @@ export default function Card({
   onDragStart,
   onDragEnd,
   disableDrag = false,
+  columnLabel,
 }: CardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(card.title);
@@ -197,17 +200,20 @@ export default function Card({
         </span>
       </div>
 
-      {card.dueDate && (
+      {(card.dueDate || columnLabel) && (
         <div className="card__footer">
-          <button
-            type="button"
-            className={`due-pill due-pill--${dueStatus(card.dueDate)}`}
-            title="Edit due date"
-            onClick={() => setEditingDate(true)}
-          >
-            <CalendarIcon />
-            {formatDue(card.dueDate)}
-          </button>
+          {card.dueDate && (
+            <button
+              type="button"
+              className={`due-pill due-pill--${dueStatus(card.dueDate)}`}
+              title="Edit due date"
+              onClick={() => setEditingDate(true)}
+            >
+              <CalendarIcon />
+              {formatDue(card.dueDate)}
+            </button>
+          )}
+          {columnLabel && <span className="card__column-badge">{columnLabel}</span>}
         </div>
       )}
 

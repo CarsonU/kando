@@ -1764,3 +1764,14 @@ input:focus-visible {
 .archive-search__input {
   flex: 1;
 }
+
+.card__column-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}

@@ -46,7 +46,16 @@ export default function TagColumn({
     return orderCards(ids, api.state.cards, { sortByDue });
   }, [api.state.cards, tag, sortByDue, searchQuery, priorityOnly]);
 
-  const firstColumnId = api.state.columns[0]?.id;
+  const firstColumn = api.state.columns[0];
+  const firstColumnId = firstColumn?.id;
+
+  const cardColumnMap = useMemo(() => {
+    const map = new Map<string, { id: string; title: string }>();
+    for (const col of api.state.columns) {
+      for (const cid of col.cardIds) map.set(cid, { id: col.id, title: col.title });
+    }
+    return map;
+  }, [api.state.columns]);
 
   function commitAdd() {
     if (draft.trim() && firstColumnId) {
@@ -76,9 +85,17 @@ export default function TagColumn({
         {visibleIds.map((cardId) => {
           const card = api.state.cards[cardId];
           if (!card) return null;
+          const col = cardColumnMap.get(cardId);
           return (
             <div key={cardId} className="column__slot">
-              <Card card={card} columnId={firstColumnId ?? ''} isDragging={false} api={api} disableDrag />
+              <Card
+                card={card}
+                columnId={col?.id ?? firstColumnId ?? ''}
+                columnLabel={col?.title}
+                isDragging={false}
+                api={api}
+                disableDrag
+              />
             </div>
           );
         })}
@@ -91,7 +108,7 @@ export default function TagColumn({
             <textarea
               ref={addRef}
               className="composer__input"
-              placeholder="Card text…"
+              placeholder={`Card text (adds to ${firstColumn.title})…`}
               rows={2}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -110,7 +127,7 @@ export default function TagColumn({
           </div>
         ) : (
           <button type="button" className="column__add" onClick={() => setAdding(true)}>
-            + Add a card
+            + Add to {firstColumn.title}
           </button>
         )
       ) : null}

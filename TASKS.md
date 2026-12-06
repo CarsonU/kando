@@ -69,7 +69,7 @@
 - [x] **Persist view preferences in `localStorage` (`src/App.tsx`)**
   - Persist `viewMode`, `sortByDue`, and `filterTagIds` in `localStorage` (similar to `useCollapsedColumns`) so refreshing doesn't reset the user's active view and filters.
 
-- [ ] **Show column context in Tag View (`src/components/TagColumn.tsx`, `src/components/Card.tsx`)**
+- [x] **Show column context in Tag View (`src/components/TagColumn.tsx`, `src/components/Card.tsx`)**
   - Display a subtle column badge on cards when viewed in "By tag" mode.
   - Indicate which column new cards will be added to when creating a card from Tag View (currently silently added to `columns[0]`).
 
