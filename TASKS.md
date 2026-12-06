@@ -41,7 +41,7 @@
   - Cover pure logic modules first: `src/cardOrder.ts`, `src/dateUtils.ts`, and `src/storage.ts` (`normalizeBoard`, `loadBoard`).
   - Add a `"test"` script to `package.json`.
 
-- [ ] **Add backend tests (`server/index.mjs`)**
+- [x] **Add backend tests (`server/index.mjs`)**
   - Use Node's built-in `node --test` runner (zero dependencies) to test `/api/health`, `/api/version`, `/api/board` GET/PUT, payload size limits, invalid JSON/shape handling, and persistence across reloads.
 
 - [ ] **Add linting & formatting (`package.json`)**

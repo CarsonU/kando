@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Tiny dependency-free persistence API for the Kando board.",
   "scripts": {
-    "start": "node index.mjs"
+    "start": "node index.mjs",
+    "test": "node --test"
   }
 }
