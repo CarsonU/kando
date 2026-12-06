@@ -37,7 +37,7 @@
 
 ## 3. Testing, Tooling & Repo Hygiene
 
-- [ ] **Add frontend unit tests (Vitest)**
+- [x] **Add frontend unit tests (Vitest)**
   - Cover pure logic modules first: `src/cardOrder.ts`, `src/dateUtils.ts`, and `src/storage.ts` (`normalizeBoard`, `loadBoard`).
   - Add a `"test"` script to `package.json`.
 
