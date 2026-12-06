@@ -24,7 +24,7 @@
   - `isoDate()` calls `d.toISOString().slice(0, 10)` (UTC) despite the comment saying local time.
   - Reuse `toISODate` from `src/dateUtils.ts` so default due dates match the user's local calendar day.
 
-- [ ] **Decode `readBody` using `Buffer.concat` (`server/index.mjs`)**
+- [x] **Decode `readBody` using `Buffer.concat` (`server/index.mjs`)**
   - `data += chunk` decodes UTF-8 chunks individually, which can corrupt multi-byte characters (e.g., emoji) split across chunks.
   - Collect `Buffer` chunks in an array and decode once with `Buffer.concat(chunks).toString('utf8')`.
 

@@ -50,7 +50,7 @@ function send(res, code, body) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let data = '';
+    const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
@@ -58,10 +58,10 @@ function readBody(req) {
         reject(new Error('payload too large'));
         req.destroy();
       } else {
-        data += chunk;
+        chunks.push(chunk);
       }
     });
-    req.on('end', () => resolve(data));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
 }
