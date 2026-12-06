@@ -1775,3 +1775,14 @@ input:focus-visible {
   font-size: 11px;
   font-weight: 500;
 }
+
+.column__sort-hint {
+  margin: 0 0 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+}

@@ -111,6 +111,10 @@ export default function Column({
 
   function handleDragOver(e: React.DragEvent) {
     if (!dragging) return;
+    if (sortByDue && dragging.fromColumnId === column.id) {
+      if (dropTarget) setDropTarget(null);
+      return;
+    }
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     // Collapsed columns show no cards to measure, so the card always appends to
@@ -130,6 +134,10 @@ export default function Column({
   function handleDrop(e: React.DragEvent) {
     if (!dragging) return;
     e.preventDefault();
+    if (sortByDue && dragging.fromColumnId === column.id) {
+      onCardDragEnd();
+      return;
+    }
     if (collapsed) {
       api.moveCard(dragging.cardId, column.id, column.cardIds.length);
       onCardDragEnd();
@@ -317,6 +325,9 @@ export default function Column({
       </header>
 
       <div className="column__list" ref={listRef}>
+        {sortByDue && dragging?.fromColumnId === column.id && (
+          <p className="column__sort-hint">Sorted by due date — drag to another column</p>
+        )}
         {visibleIds.map((cardId) => {
           const card = api.state.cards[cardId];
           if (!card) return null;

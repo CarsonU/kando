@@ -73,7 +73,7 @@
   - Display a subtle column badge on cards when viewed in "By tag" mode.
   - Indicate which column new cards will be added to when creating a card from Tag View (currently silently added to `columns[0]`).
 
-- [ ] **Clarify drag behavior when `Sort by due date` is active (`src/components/Column.tsx`)**
+- [x] **Clarify drag behavior when `Sort by due date` is active (`src/components/Column.tsx`)**
   - Reordering cards within a column while `sortByDue` is enabled updates `column.cardIds` but `orderCards()` immediately re-sorts them, making the card snap back.
   - Show a subtle hint or disable intra-column reorder while sorted by due date.
 
