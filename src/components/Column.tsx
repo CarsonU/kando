@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Column as ColumnType, DragSource } from '../types';
 import type { BoardApi } from '../useBoard';
 import { orderCards } from '../cardOrder';
+import { toISODate } from '../dateUtils';
 import Card from './Card';
 
 interface DropTarget {
@@ -16,8 +17,11 @@ interface ColumnProps {
   filterTagIds: string[];
   searchQuery: string;
   priorityOnly: boolean;
+  dueUrgentOnly: boolean;
+  untaggedOnly: boolean;
   collapsed: boolean;
   onToggleCollapse: (columnId: string) => void;
+  onOpenCard: (cardId: string) => void;
   dragging: DragSource | null;
   dropTarget: DropTarget | null;
   setDropTarget: (target: DropTarget | null) => void;
@@ -35,8 +39,11 @@ export default function Column({
   filterTagIds,
   searchQuery,
   priorityOnly,
+  dueUrgentOnly,
+  untaggedOnly,
   collapsed,
   onToggleCollapse,
+  onOpenCard,
   dragging,
   dropTarget,
   setDropTarget,
@@ -72,11 +79,19 @@ export default function Column({
   // saved order) is never mutated.
   const visibleIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const todayIso = toISODate(new Date());
     let ids = column.cardIds.filter((id) => {
       const c = api.state.cards[id];
       return c && !c.archivedAt;
     });
-    if (filterTagIds.length > 0) {
+    if (untaggedOnly && filterTagIds.length > 0) {
+      ids = ids.filter((id) => {
+        const c = api.state.cards[id];
+        return c.tagIds.length === 0 || c.tagIds.some((t) => filterTagIds.includes(t));
+      });
+    } else if (untaggedOnly) {
+      ids = ids.filter((id) => api.state.cards[id].tagIds.length === 0);
+    } else if (filterTagIds.length > 0) {
       ids = ids.filter((id) =>
         api.state.cards[id].tagIds.some((t) => filterTagIds.includes(t)),
       );
@@ -84,11 +99,32 @@ export default function Column({
     if (priorityOnly) {
       ids = ids.filter((id) => Boolean(api.state.cards[id].priority));
     }
+    if (dueUrgentOnly) {
+      ids = ids.filter((id) => {
+        const due = api.state.cards[id].dueDate;
+        return Boolean(due && due <= todayIso);
+      });
+    }
     if (q) {
-      ids = ids.filter((id) => api.state.cards[id].title.toLowerCase().includes(q));
+      ids = ids.filter((id) => {
+        const c = api.state.cards[id];
+        return (
+          c.title.toLowerCase().includes(q) ||
+          Boolean(c.description && c.description.toLowerCase().includes(q))
+        );
+      });
     }
     return orderCards(ids, api.state.cards, { sortByDue });
-  }, [column.cardIds, api.state.cards, filterTagIds, priorityOnly, searchQuery, sortByDue]);
+  }, [
+    column.cardIds,
+    api.state.cards,
+    filterTagIds,
+    untaggedOnly,
+    priorityOnly,
+    dueUrgentOnly,
+    searchQuery,
+    sortByDue,
+  ]);
 
   /**
    * Compute where the dragged card should land, as an index into this column's
@@ -341,6 +377,7 @@ export default function Column({
                 api={api}
                 onDragStart={onCardDragStart}
                 onDragEnd={onCardDragEnd}
+                onOpen={() => onOpenCard(cardId)}
               />
             </div>
           );

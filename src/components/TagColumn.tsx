@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tag } from '../types';
 import type { BoardApi } from '../useBoard';
 import { orderCards } from '../cardOrder';
+import { toISODate } from '../dateUtils';
 import Card from './Card';
 
 interface TagColumnProps {
@@ -11,6 +12,8 @@ interface TagColumnProps {
   sortByDue: boolean;
   searchQuery: string;
   priorityOnly: boolean;
+  dueUrgentOnly: boolean;
+  onOpenCard: (cardId: string) => void;
 }
 
 /**
@@ -24,6 +27,8 @@ export default function TagColumn({
   sortByDue,
   searchQuery,
   priorityOnly,
+  dueUrgentOnly,
+  onOpenCard,
 }: TagColumnProps) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -35,16 +40,24 @@ export default function TagColumn({
 
   const visibleIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const todayIso = toISODate(new Date());
     const ids = Object.values(api.state.cards)
       .filter((c) => {
         if (c.archivedAt) return false;
         if (priorityOnly && !c.priority) return false;
-        if (q && !c.title.toLowerCase().includes(q)) return false;
+        if (dueUrgentOnly && !(c.dueDate && c.dueDate <= todayIso)) return false;
+        if (
+          q &&
+          !c.title.toLowerCase().includes(q) &&
+          !(c.description && c.description.toLowerCase().includes(q))
+        ) {
+          return false;
+        }
         return tag ? c.tagIds.includes(tag.id) : c.tagIds.length === 0;
       })
       .map((c) => c.id);
     return orderCards(ids, api.state.cards, { sortByDue });
-  }, [api.state.cards, tag, sortByDue, searchQuery, priorityOnly]);
+  }, [api.state.cards, tag, sortByDue, searchQuery, priorityOnly, dueUrgentOnly]);
 
   const firstColumn = api.state.columns[0];
   const firstColumnId = firstColumn?.id;
@@ -95,6 +108,7 @@ export default function TagColumn({
                 isDragging={false}
                 api={api}
                 disableDrag
+                onOpen={() => onOpenCard(cardId)}
               />
             </div>
           );

@@ -14,8 +14,11 @@ interface BoardProps {
   filterTagIds: string[];
   searchQuery: string;
   priorityOnly: boolean;
+  dueUrgentOnly: boolean;
+  untaggedOnly: boolean;
   collapsedColumns: Set<string>;
   onToggleCollapse: (columnId: string) => void;
+  onOpenCard: (cardId: string) => void;
 }
 
 export default function Board({
@@ -24,8 +27,11 @@ export default function Board({
   filterTagIds,
   searchQuery,
   priorityOnly,
+  dueUrgentOnly,
+  untaggedOnly,
   collapsedColumns,
   onToggleCollapse,
+  onOpenCard,
 }: BoardProps) {
   // Card drag context (moving cards within/between columns).
   const [dragging, setDragging] = useState<DragSource | null>(null);
@@ -106,8 +112,11 @@ export default function Board({
             filterTagIds={filterTagIds}
             searchQuery={searchQuery}
             priorityOnly={priorityOnly}
+            dueUrgentOnly={dueUrgentOnly}
+            untaggedOnly={untaggedOnly}
             collapsed={collapsedColumns.has(column.id)}
             onToggleCollapse={onToggleCollapse}
+            onOpenCard={onOpenCard}
             dragging={dragging}
             dropTarget={dropTarget}
             setDropTarget={setDropTarget}

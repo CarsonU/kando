@@ -17,6 +17,8 @@ interface CardProps {
   disableDrag?: boolean;
   /** Optional column name badge shown on the card (used in Tag View). */
   columnLabel?: string;
+  /** Open the rich card detail drawer. */
+  onOpen?: () => void;
 }
 
 type DueStatus = 'overdue' | 'today' | 'upcoming';

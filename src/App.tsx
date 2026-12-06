@@ -1,32 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Board from './components/Board';
 import TagBoard from './components/TagBoard';
-import BoardToolbar from './components/BoardToolbar';
+import BoardToolbar, { type ViewMode } from './components/BoardToolbar';
 import Settings from './components/Settings';
 import Archive from './components/Archive';
-import { useBoard, type SyncStatus } from './useBoard';
+import { useBoard } from './useBoard';
 import { useCollapsedColumns } from './useCollapsedColumns';
-
-const STATUS_LABEL: Record<SyncStatus, string> = {
-  connecting: 'connecting…',
-  synced: 'synced',
-  saving: 'saving…',
-  offline: 'offline · local only',
-};
+import { useTheme } from './useTheme';
 
 const VIEW_PREFS_KEY = 'kanban-view-prefs-v1';
 
 interface ViewPrefs {
-  viewMode: 'board' | 'tags';
+  viewMode: ViewMode;
   sortByDue: boolean;
   filterTagIds: string[];
   priorityOnly: boolean;
+  dueUrgentOnly: boolean;
+  untaggedOnly: boolean;
 }
 
 function loadViewPrefs(): ViewPrefs {
   try {
     const raw = localStorage.getItem(VIEW_PREFS_KEY);
-    if (!raw) return { viewMode: 'board', sortByDue: false, filterTagIds: [], priorityOnly: false };
+    if (!raw) {
+      return {
+        viewMode: 'board',
+        sortByDue: false,
+        filterTagIds: [],
+        priorityOnly: false,
+        dueUrgentOnly: false,
+        untaggedOnly: false,
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<ViewPrefs>;
     return {
       viewMode: parsed.viewMode === 'tags' ? 'tags' : 'board',
@@ -35,35 +40,92 @@ function loadViewPrefs(): ViewPrefs {
         ? parsed.filterTagIds.filter((id): id is string => typeof id === 'string')
         : [],
       priorityOnly: Boolean(parsed.priorityOnly),
+      dueUrgentOnly: Boolean(parsed.dueUrgentOnly),
+      untaggedOnly: Boolean(parsed.untaggedOnly),
     };
   } catch {
-    return { viewMode: 'board', sortByDue: false, filterTagIds: [], priorityOnly: false };
+    return {
+      viewMode: 'board',
+      sortByDue: false,
+      filterTagIds: [],
+      priorityOnly: false,
+      dueUrgentOnly: false,
+      untaggedOnly: false,
+    };
   }
 }
 
 export default function App() {
   const api = useBoard();
+  const theme = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
   // View options (persisted per-device in localStorage).
   const [initialPrefs] = useState(loadViewPrefs);
-  const [viewMode, setViewMode] = useState<'board' | 'tags'>(initialPrefs.viewMode);
+  const [viewMode, setViewMode] = useState<ViewMode>(initialPrefs.viewMode);
   const [sortByDue, setSortByDue] = useState(initialPrefs.sortByDue);
   const [filterTagIds, setFilterTagIds] = useState<string[]>(initialPrefs.filterTagIds);
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityOnly, setPriorityOnly] = useState(initialPrefs.priorityOnly);
+  const [dueUrgentOnly, setDueUrgentOnly] = useState(initialPrefs.dueUrgentOnly);
+  const [untaggedOnly, setUntaggedOnly] = useState(initialPrefs.untaggedOnly);
 
   useEffect(() => {
     try {
       localStorage.setItem(
         VIEW_PREFS_KEY,
-        JSON.stringify({ viewMode, sortByDue, filterTagIds, priorityOnly }),
+        JSON.stringify({
+          viewMode,
+          sortByDue,
+          filterTagIds,
+          priorityOnly,
+          dueUrgentOnly,
+          untaggedOnly,
+        }),
       );
     } catch {
       /* ignore write failures (private mode, quota, etc.) */
     }
-  }, [viewMode, sortByDue, filterTagIds, priorityOnly]);
+  }, [viewMode, sortByDue, filterTagIds, priorityOnly, dueUrgentOnly, untaggedOnly]);
+
+  // Keep document.title synchronized with the board title.
+  useEffect(() => {
+    document.title = api.state.title || 'Kando';
+  }, [api.state.title]);
+
+  // Global Cmd+K / Ctrl+K shortcut for Command Palette, and Cmd+Z / Ctrl+Z for Undo toast.
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((open) => !open);
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === 'z' &&
+        api.undoToast
+      ) {
+        const el = e.target as HTMLElement | null;
+        const tag = el?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || el?.isContentEditable) return;
+        e.preventDefault();
+        api.undo();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [api]);
+
+  const clearAllFilters = useCallback(() => {
+    setFilterTagIds([]);
+    setPriorityOnly(false);
+    setDueUrgentOnly(false);
+    setUntaggedOnly(false);
+    setSearchQuery('');
+  }, []);
 
   // Per-device (not synced) collapsed columns, persisted in localStorage.
   const { collapsed: collapsedColumns, toggle: onToggleCollapse } = useCollapsedColumns();
@@ -72,33 +134,15 @@ export default function App() {
   const cardCount = allCards.filter((c) => !c.archivedAt).length;
   const archivedCount = allCards.length - cardCount;
 
+  // Suppress unused state warning until CommandPalette & CardDetailModal mount in next steps
+  void commandOpen;
+  void theme;
+
   return (
     <div className="app">
-      <header className="app-header">
-        <div className="app-header__brand">
-          <span className="app-header__mark" aria-hidden="true" />
-          <h1 className="app-header__title">Kando</h1>
-        </div>
-        <div className="app-header__right">
-          <p className="app-header__meta">
-            {api.state.columns.length} columns &middot; {cardCount} cards &middot;{' '}
-            <span className={`app-header__status app-header__status--${api.status}`}>
-              {STATUS_LABEL[api.status]}
-            </span>
-          </p>
-          <button
-            type="button"
-            className="app-header__settings"
-            aria-label="Settings"
-            title="Settings"
-            onClick={() => setSettingsOpen(true)}
-          >
-            <GearIcon />
-          </button>
-        </div>
-      </header>
       <BoardToolbar
         api={api}
+        cardCount={cardCount}
         viewMode={viewMode}
         onViewChange={setViewMode}
         sortByDue={sortByDue}
@@ -109,8 +153,15 @@ export default function App() {
         onSearchChange={setSearchQuery}
         priorityOnly={priorityOnly}
         onTogglePriorityOnly={() => setPriorityOnly((v) => !v)}
+        dueUrgentOnly={dueUrgentOnly}
+        onToggleDueUrgentOnly={() => setDueUrgentOnly((v) => !v)}
+        untaggedOnly={untaggedOnly}
+        onToggleUntaggedOnly={() => setUntaggedOnly((v) => !v)}
+        onClearAllFilters={clearAllFilters}
         archivedCount={archivedCount}
         onOpenArchive={() => setArchiveOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenCommandPalette={() => setCommandOpen(true)}
       />
       <main className="app-main">
         {viewMode === 'board' ? (
@@ -120,8 +171,11 @@ export default function App() {
             filterTagIds={filterTagIds}
             searchQuery={searchQuery}
             priorityOnly={priorityOnly}
+            dueUrgentOnly={dueUrgentOnly}
+            untaggedOnly={untaggedOnly}
             collapsedColumns={collapsedColumns}
             onToggleCollapse={onToggleCollapse}
+            onOpenCard={setSelectedCardId}
           />
         ) : (
           <TagBoard
@@ -129,11 +183,14 @@ export default function App() {
             sortByDue={sortByDue}
             searchQuery={searchQuery}
             priorityOnly={priorityOnly}
+            dueUrgentOnly={dueUrgentOnly}
+            onOpenCard={setSelectedCardId}
           />
         )}
       </main>
       {settingsOpen && <Settings api={api} onClose={() => setSettingsOpen(false)} />}
       {archiveOpen && <Archive api={api} onClose={() => setArchiveOpen(false)} />}
+      {selectedCardId && !api.state.cards[selectedCardId] && null}
       {api.undoToast && (
         <div className="undo-toast" role="status" aria-live="polite">
           <span className="undo-toast__label">{api.undoToast.label}</span>
@@ -151,24 +208,5 @@ export default function App() {
         </div>
       )}
     </div>
-  );
-}
-
-function GearIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
   );
 }
