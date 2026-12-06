@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Card as CardType } from '../types';
 import type { BoardApi } from '../useBoard';
-import { parseISODate } from '../dateUtils';
+import { formatSmartDue, getDueTone, isCompletedColumnTitle } from '../dateUtils';
 import TagPicker from './TagPicker';
 import DatePicker from './DatePicker';
 
@@ -23,24 +23,6 @@ interface CardProps {
   isOverlay?: boolean;
 }
 
-type DueStatus = 'overdue' | 'today' | 'upcoming';
-
-function dueStatus(iso: string): DueStatus {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const due = parseISODate(iso);
-  if (due.getTime() < today.getTime()) return 'overdue';
-  if (due.getTime() === today.getTime()) return 'today';
-  return 'upcoming';
-}
-
-function formatDue(iso: string): string {
-  const d = parseISODate(iso);
-  const status = dueStatus(iso);
-  if (status === 'today') return 'Today';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
 export default function Card({
   card,
   columnId,
@@ -58,9 +40,31 @@ export default function Card({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editingDate, setEditingDate] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const moveRef = useRef<HTMLDivElement>(null);
+
+  // Press 'D' while hovering a card to pop open its DatePicker with zero clicks.
+  useEffect(() => {
+    if (!hovered || isOverlay || editing || editingDate || pickerOpen || moveOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() !== 'd') return;
+      const active = document.activeElement as HTMLElement | null;
+      const tag = active?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) {
+        return;
+      }
+      if (document.querySelector('.modal-overlay, .drawer-overlay, .date-picker, .tag-picker')) {
+        return;
+      }
+      e.preventDefault();
+      setEditingDate(true);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [hovered, isOverlay, editing, editingDate, pickerOpen, moveOpen]);
 
   useEffect(() => {
     if (!moveOpen) return;
@@ -137,6 +141,7 @@ export default function Card({
   const colIndex = api.state.columns.findIndex((c) => c.id === columnId);
   const currentCol = colIndex >= 0 ? api.state.columns[colIndex] : undefined;
   const posInCol = currentCol ? currentCol.cardIds.indexOf(card.id) : -1;
+  const isCompletedCol = isCompletedColumnTitle(currentCol?.title ?? columnLabel);
 
   const checklist = card.checklist ?? [];
   const checkTotal = checklist.length;
@@ -155,6 +160,11 @@ export default function Card({
     if (e.key.toLowerCase() === 'e' && !e.altKey && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       startEditing();
+      return;
+    }
+    if (e.key.toLowerCase() === 'd' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      setEditingDate(true);
       return;
     }
     if (disableDrag || !e.altKey) return;
@@ -190,6 +200,8 @@ export default function Card({
       }`}
       data-card-id={card.id}
       tabIndex={isOverlay ? undefined : 0}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onKeyDown={handleCardKeyDown}
       onClick={(e) => {
         if (isOverlay || pickerOpen || editingDate || moveOpen) return;
@@ -245,15 +257,17 @@ export default function Card({
           {card.dueDate && (
             <button
               type="button"
-              className={`due-pill due-pill--${dueStatus(card.dueDate)}`}
-              title="Edit due date"
+              className={`due-pill due-pill--${getDueTone(card.dueDate, {
+                isCompletedColumn: isCompletedCol,
+              })}`}
+              title={`Due ${card.dueDate} — click or press D to change`}
               onClick={(e) => {
                 e.stopPropagation();
                 setEditingDate(true);
               }}
             >
               <CalendarIcon />
-              {formatDue(card.dueDate)}
+              {formatSmartDue(card.dueDate)}
             </button>
           )}
           {checkTotal > 0 && (
@@ -308,7 +322,7 @@ export default function Card({
             type="button"
             className="card__action"
             aria-label="Set due date"
-            title="Due date"
+            title="Due date (D)"
             onClick={() => setEditingDate(true)}
           >
             <CalendarIcon />

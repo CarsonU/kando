@@ -245,6 +245,13 @@ export default function Settings({ api, theme, onClose }: SettingsProps) {
               </div>
               <div>
                 <dt>
+                  <kbd className="toolbar-kbd">D</kbd> &rarr; <kbd className="toolbar-kbd">T</kbd> /{' '}
+                  <kbd className="toolbar-kbd">M</kbd> / <kbd className="toolbar-kbd">W</kbd>
+                </dt>
+                <dd>Hover/focus card &amp; set due date (Today / Tomorrow / +1w)</dd>
+              </div>
+              <div>
+                <dt>
                   <kbd className="toolbar-kbd">Enter</kbd> / <kbd className="toolbar-kbd">E</kbd>
                 </dt>
                 <dd>Open card details / quick-edit focused card</dd>

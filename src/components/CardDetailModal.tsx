@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import type { BoardApi } from '../useBoard';
 import { makeId } from '../storage';
-import { parseISODate, toISODate } from '../dateUtils';
+import { formatSmartDue, getDueTone, isCompletedColumnTitle, toISODate } from '../dateUtils';
 import { TAG_COLORS, DEFAULT_TAG_COLOR } from '../palette';
+import DatePicker from './DatePicker';
 
 interface CardDetailModalProps {
   cardId: string;
@@ -27,8 +28,10 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
   const [addingTag, setAddingTag] = useState(false);
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(DEFAULT_TAG_COLOR);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const dueBtnRef = useRef<HTMLButtonElement>(null);
 
   // Sync local drafts if card updates externally (e.g. Undo or remote sync).
   useEffect(() => {
@@ -50,6 +53,7 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        if (datePickerOpen) return; // DatePicker handles its own Escape
         if (addingTag) {
           setAddingTag(false);
           return;
@@ -59,7 +63,7 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, addingTag]);
+  }, [onClose, addingTag, datePickerOpen]);
 
   const currentColumn = useMemo(
     () => api.state.columns.find((col) => col.cardIds.includes(cardId)),
@@ -129,20 +133,10 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
     }
   }
 
-  const dueStatusLabel = (() => {
-    if (!card.dueDate) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = parseISODate(card.dueDate);
-    const diffDays = Math.round((due.getTime() - today.getTime()) / 86400000);
-    if (diffDays < 0) return { text: `${Math.abs(diffDays)}d overdue`, tone: 'overdue' };
-    if (diffDays === 0) return { text: 'Due today', tone: 'today' };
-    if (diffDays === 1) return { text: 'Due tomorrow', tone: 'upcoming' };
-    return {
-      text: due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-      tone: 'upcoming',
-    };
-  })();
+  const isCompletedCol = isCompletedColumnTitle(currentColumn?.title);
+  const dueTone = card.dueDate
+    ? getDueTone(card.dueDate, { isCompletedColumn: isCompletedCol })
+    : null;
 
   return createPortal(
     <div
@@ -253,18 +247,19 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
             <div className="drawer__meta-row">
               <span className="drawer__meta-label">Due date</span>
               <div className="drawer__due-controls">
-                <input
-                  type="date"
-                  className="drawer__date-input"
-                  value={card.dueDate ?? ''}
-                  aria-label="Due date"
-                  onChange={(e) => api.setCardDueDate(card.id, e.target.value || null)}
-                />
-                {dueStatusLabel && (
-                  <span className={`due-pill due-pill--${dueStatusLabel.tone}`}>
-                    {dueStatusLabel.text}
-                  </span>
-                )}
+                <button
+                  ref={dueBtnRef}
+                  type="button"
+                  className={
+                    card.dueDate && dueTone ? `due-pill due-pill--${dueTone}` : 'drawer__chip-btn'
+                  }
+                  onClick={() => setDatePickerOpen((v) => !v)}
+                >
+                  <CalendarIcon />
+                  {card.dueDate
+                    ? `${formatSmartDue(card.dueDate)} (${card.dueDate})`
+                    : 'Pick date…'}
+                </button>
                 <div className="drawer__quick-dates">
                   <button type="button" className="drawer__chip-btn" onClick={() => setQuickDue(0)}>
                     Today
@@ -285,6 +280,14 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
                     </button>
                   )}
                 </div>
+                {datePickerOpen && (
+                  <DatePicker
+                    anchorEl={dueBtnRef.current}
+                    value={card.dueDate ?? null}
+                    onSelect={(iso) => api.setCardDueDate(card.id, iso)}
+                    onClose={() => setDatePickerOpen(false)}
+                  />
+                )}
               </div>
             </div>
 
@@ -465,6 +468,25 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
       </aside>
     </div>,
     document.body,
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
   );
 }
 
