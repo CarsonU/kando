@@ -4,6 +4,8 @@ import TagColumn from './TagColumn';
 interface TagBoardProps {
   api: BoardApi;
   sortByDue: boolean;
+  searchQuery: string;
+  priorityOnly: boolean;
 }
 
 /**
@@ -11,15 +13,28 @@ interface TagBoardProps {
  * final "Untagged" column. Cards appear under every tag they carry; there is no
  * drag-and-drop here (a card's tags are edited from the card's own tag picker).
  */
-export default function TagBoard({ api, sortByDue }: TagBoardProps) {
+export default function TagBoard({ api, sortByDue, searchQuery, priorityOnly }: TagBoardProps) {
   const tags = Object.values(api.state.tags);
 
   return (
     <div className="board board--tags">
       {tags.map((tag) => (
-        <TagColumn key={tag.id} api={api} tag={tag} sortByDue={sortByDue} />
+        <TagColumn
+          key={tag.id}
+          api={api}
+          tag={tag}
+          sortByDue={sortByDue}
+          searchQuery={searchQuery}
+          priorityOnly={priorityOnly}
+        />
       ))}
-      <TagColumn api={api} tag={null} sortByDue={sortByDue} />
+      <TagColumn
+        api={api}
+        tag={null}
+        sortByDue={sortByDue}
+        searchQuery={searchQuery}
+        priorityOnly={priorityOnly}
+      />
     </div>
   );
 }

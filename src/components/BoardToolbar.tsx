@@ -11,6 +11,10 @@ interface BoardToolbarProps {
   onToggleSort: () => void;
   filterTagIds: string[];
   onFilterChange: (tagIds: string[]) => void;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  priorityOnly: boolean;
+  onTogglePriorityOnly: () => void;
   archivedCount: number;
   onOpenArchive: () => void;
 }
@@ -23,11 +27,31 @@ export default function BoardToolbar({
   onToggleSort,
   filterTagIds,
   onFilterChange,
+  searchQuery,
+  onSearchChange,
+  priorityOnly,
+  onTogglePriorityOnly,
   archivedCount,
   onOpenArchive,
 }: BoardToolbarProps) {
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Focus search with '/' when not already typing in a field.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement | null)?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      searchRef.current?.focus();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // Close the filter popover on outside click or Escape.
   useEffect(() => {
@@ -153,6 +177,35 @@ export default function BoardToolbar({
         )}
       </div>
 
+      <button
+        type="button"
+        className={`toolbar-btn${priorityOnly ? ' is-active' : ''}`}
+        aria-pressed={priorityOnly}
+        onClick={onTogglePriorityOnly}
+        title="Show only priority cards"
+      >
+        <FlagIcon />
+        Priority
+      </button>
+
+      <div className="toolbar-search">
+        <input
+          ref={searchRef}
+          type="search"
+          className="toolbar-search__input"
+          placeholder="Search cards… (/)"
+          aria-label="Search cards"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && searchQuery) {
+              e.preventDefault();
+              onSearchChange('');
+            }
+          }}
+        />
+      </div>
+
       <div className="app-toolbar__spacer" />
 
       <button
@@ -182,6 +235,14 @@ function FilterIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" />
+    </svg>
+  );
+}
+
+function FlagIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 21V4h13l-2 4 2 4H4" />
     </svg>
   );
 }

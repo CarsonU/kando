@@ -14,6 +14,8 @@ interface ColumnProps {
   api: BoardApi;
   sortByDue: boolean;
   filterTagIds: string[];
+  searchQuery: string;
+  priorityOnly: boolean;
   collapsed: boolean;
   onToggleCollapse: (columnId: string) => void;
   dragging: DragSource | null;
@@ -31,6 +33,8 @@ export default function Column({
   api,
   sortByDue,
   filterTagIds,
+  searchQuery,
+  priorityOnly,
   collapsed,
   onToggleCollapse,
   dragging,
@@ -67,6 +71,7 @@ export default function Column({
   // cards float to the top. This is a view transform only — column.cardIds (the
   // saved order) is never mutated.
   const visibleIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     let ids = column.cardIds.filter((id) => {
       const c = api.state.cards[id];
       return c && !c.archivedAt;
@@ -76,8 +81,14 @@ export default function Column({
         api.state.cards[id].tagIds.some((t) => filterTagIds.includes(t)),
       );
     }
+    if (priorityOnly) {
+      ids = ids.filter((id) => Boolean(api.state.cards[id].priority));
+    }
+    if (q) {
+      ids = ids.filter((id) => api.state.cards[id].title.toLowerCase().includes(q));
+    }
     return orderCards(ids, api.state.cards, { sortByDue });
-  }, [column.cardIds, api.state.cards, filterTagIds, sortByDue]);
+  }, [column.cardIds, api.state.cards, filterTagIds, priorityOnly, searchQuery, sortByDue]);
 
   /**
    * Compute where the dragged card should land, as an index into this column's

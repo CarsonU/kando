@@ -24,6 +24,8 @@ export default function App() {
   const [viewMode, setViewMode] = useState<'board' | 'tags'>('board');
   const [sortByDue, setSortByDue] = useState(false);
   const [filterTagIds, setFilterTagIds] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [priorityOnly, setPriorityOnly] = useState(false);
 
   // Per-device (not synced) collapsed columns, persisted in localStorage.
   const { collapsed: collapsedColumns, toggle: onToggleCollapse } = useCollapsedColumns();
@@ -65,6 +67,10 @@ export default function App() {
         onToggleSort={() => setSortByDue((v) => !v)}
         filterTagIds={filterTagIds}
         onFilterChange={setFilterTagIds}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        priorityOnly={priorityOnly}
+        onTogglePriorityOnly={() => setPriorityOnly((v) => !v)}
         archivedCount={archivedCount}
         onOpenArchive={() => setArchiveOpen(true)}
       />
@@ -74,11 +80,18 @@ export default function App() {
             api={api}
             sortByDue={sortByDue}
             filterTagIds={filterTagIds}
+            searchQuery={searchQuery}
+            priorityOnly={priorityOnly}
             collapsedColumns={collapsedColumns}
             onToggleCollapse={onToggleCollapse}
           />
         ) : (
-          <TagBoard api={api} sortByDue={sortByDue} />
+          <TagBoard
+            api={api}
+            sortByDue={sortByDue}
+            searchQuery={searchQuery}
+            priorityOnly={priorityOnly}
+          />
         )}
       </main>
       {settingsOpen && <Settings api={api} onClose={() => setSettingsOpen(false)} />}

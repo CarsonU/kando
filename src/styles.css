@@ -1729,3 +1729,38 @@ input:focus-visible {
   color: var(--text-faint);
   cursor: default;
 }
+
+/* ---------------------------------------------------------------------------
+   Toolbar & Archive search inputs
+   --------------------------------------------------------------------------- */
+.toolbar-search__input,
+.archive-search__input {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.toolbar-search__input {
+  width: 170px;
+}
+
+.toolbar-search__input:focus,
+.archive-search__input:focus {
+  border-color: var(--accent);
+}
+
+.archive-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.archive-search__input {
+  flex: 1;
+}

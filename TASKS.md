@@ -62,7 +62,7 @@
   - Editing currently requires double-clicking the card title (`onDoubleClick`).
   - Add an explicit edit action button (or `Enter` to edit when focused) alongside double-click.
 
-- [ ] **Add text search and quick filters (`src/components/BoardToolbar.tsx`, `src/components/Archive.tsx`)**
+- [x] **Add text search and quick filters (`src/components/BoardToolbar.tsx`, `src/components/Archive.tsx`)**
   - Add a search input to filter cards by title on the board and in the Archive modal.
   - Consider quick filters for Priority, Overdue/Due soon, and Untagged cards.
 

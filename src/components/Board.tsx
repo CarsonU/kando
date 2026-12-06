@@ -12,6 +12,8 @@ interface BoardProps {
   api: BoardApi;
   sortByDue: boolean;
   filterTagIds: string[];
+  searchQuery: string;
+  priorityOnly: boolean;
   collapsedColumns: Set<string>;
   onToggleCollapse: (columnId: string) => void;
 }
@@ -20,6 +22,8 @@ export default function Board({
   api,
   sortByDue,
   filterTagIds,
+  searchQuery,
+  priorityOnly,
   collapsedColumns,
   onToggleCollapse,
 }: BoardProps) {
@@ -100,6 +104,8 @@ export default function Board({
             api={api}
             sortByDue={sortByDue}
             filterTagIds={filterTagIds}
+            searchQuery={searchQuery}
+            priorityOnly={priorityOnly}
             collapsed={collapsedColumns.has(column.id)}
             onToggleCollapse={onToggleCollapse}
             dragging={dragging}

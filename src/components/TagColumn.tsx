@@ -9,6 +9,8 @@ interface TagColumnProps {
   /** The tag this column represents, or null for the "Untagged" column. */
   tag: Tag | null;
   sortByDue: boolean;
+  searchQuery: string;
+  priorityOnly: boolean;
 }
 
 /**
@@ -16,7 +18,13 @@ interface TagColumnProps {
  * given tag (or, when `tag` is null, cards with no tags). Cards can't be dragged
  * here; adding a card creates it in the first board column with this tag applied.
  */
-export default function TagColumn({ api, tag, sortByDue }: TagColumnProps) {
+export default function TagColumn({
+  api,
+  tag,
+  sortByDue,
+  searchQuery,
+  priorityOnly,
+}: TagColumnProps) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const addRef = useRef<HTMLTextAreaElement>(null);
@@ -26,14 +34,17 @@ export default function TagColumn({ api, tag, sortByDue }: TagColumnProps) {
   }, [adding]);
 
   const visibleIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     const ids = Object.values(api.state.cards)
       .filter((c) => {
         if (c.archivedAt) return false;
+        if (priorityOnly && !c.priority) return false;
+        if (q && !c.title.toLowerCase().includes(q)) return false;
         return tag ? c.tagIds.includes(tag.id) : c.tagIds.length === 0;
       })
       .map((c) => c.id);
     return orderCards(ids, api.state.cards, { sortByDue });
-  }, [api.state.cards, tag, sortByDue]);
+  }, [api.state.cards, tag, sortByDue, searchQuery, priorityOnly]);
 
   const firstColumnId = api.state.columns[0]?.id;
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import type { BoardApi } from '../useBoard';
@@ -9,6 +9,7 @@ interface ArchiveProps {
 }
 
 export default function Archive({ api, onClose }: ArchiveProps) {
+  const [query, setQuery] = useState('');
   // Close on Escape.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -25,13 +26,12 @@ export default function Archive({ api, onClose }: ArchiveProps) {
   }, [api.state.columns]);
 
   // Archived cards, most recently archived first.
-  const archived = useMemo(
-    () =>
-      Object.values(api.state.cards)
-        .filter((c) => c.archivedAt)
-        .sort((a, b) => (a.archivedAt! < b.archivedAt! ? 1 : -1)),
-    [api.state.cards],
-  );
+  const archived = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return Object.values(api.state.cards)
+      .filter((c) => c.archivedAt && (!q || c.title.toLowerCase().includes(q)))
+      .sort((a, b) => (a.archivedAt! < b.archivedAt! ? 1 : -1));
+  }, [api.state.cards, query]);
 
   return createPortal(
     <div
@@ -56,6 +56,16 @@ export default function Archive({ api, onClose }: ArchiveProps) {
         </header>
 
         <div className="modal__body">
+          <div className="archive-toolbar">
+            <input
+              type="search"
+              className="archive-search__input"
+              placeholder="Search archive…"
+              aria-label="Search archived cards"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
           {archived.length > 0 ? (
             <ul className="archive-list">
               {archived.map((card) => {
