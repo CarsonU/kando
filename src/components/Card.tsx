@@ -48,8 +48,28 @@ export default function Card({
   const [draft, setDraft] = useState(card.title);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editingDate, setEditingDate] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const moveRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moveOpen) return;
+    function onDocMouseDown(e: MouseEvent) {
+      if (moveRef.current && !moveRef.current.contains(e.target as Node)) {
+        setMoveOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMoveOpen(false);
+    }
+    document.addEventListener('mousedown', onDocMouseDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocMouseDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moveOpen]);
 
   useEffect(() => {
     if (editing) {
@@ -105,6 +125,30 @@ export default function Card({
     .map((id) => api.state.tags[id])
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
+  const colIndex = api.state.columns.findIndex((c) => c.id === columnId);
+  const currentCol = colIndex >= 0 ? api.state.columns[colIndex] : undefined;
+  const posInCol = currentCol ? currentCol.cardIds.indexOf(card.id) : -1;
+
+  function handleCardKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (disableDrag || e.target !== e.currentTarget) return;
+    if (!e.altKey) return;
+    if (e.key === 'ArrowUp' && currentCol && posInCol > 0) {
+      e.preventDefault();
+      api.moveCard(card.id, currentCol.id, posInCol - 1);
+    } else if (e.key === 'ArrowDown' && currentCol && posInCol >= 0 && posInCol < currentCol.cardIds.length - 1) {
+      e.preventDefault();
+      api.moveCard(card.id, currentCol.id, posInCol + 1);
+    } else if (e.key === 'ArrowLeft' && colIndex > 0) {
+      e.preventDefault();
+      const target = api.state.columns[colIndex - 1];
+      api.moveCard(card.id, target.id, target.cardIds.length);
+    } else if (e.key === 'ArrowRight' && colIndex >= 0 && colIndex < api.state.columns.length - 1) {
+      e.preventDefault();
+      const target = api.state.columns[colIndex + 1];
+      api.moveCard(card.id, target.id, target.cardIds.length);
+    }
+  }
+
   return (
     <div
       ref={cardRef}
@@ -112,7 +156,9 @@ export default function Card({
         card.priority ? ' card--priority' : ''
       }`}
       data-card-id={card.id}
-      draggable={!disableDrag && !pickerOpen && !editingDate}
+      tabIndex={disableDrag ? undefined : 0}
+      onKeyDown={handleCardKeyDown}
+      draggable={!disableDrag && !pickerOpen && !editingDate && !moveOpen}
       onDragStart={(e) => {
         if (disableDrag) return;
         e.dataTransfer.effectAllowed = 'move';
@@ -192,6 +238,15 @@ export default function Card({
         <button
           type="button"
           className="card__action"
+          aria-label="Move card"
+          title="Move to… (or Alt+Arrows)"
+          onClick={() => setMoveOpen((v) => !v)}
+        >
+          <MoveIcon />
+        </button>
+        <button
+          type="button"
+          className="card__action"
           aria-label="Archive card"
           title="Archive"
           onClick={() => api.archiveCard(card.id)}
@@ -208,6 +263,55 @@ export default function Card({
           &times;
         </button>
       </div>
+
+      {moveOpen && (
+        <div className="card-move-popover" ref={moveRef} role="menu" aria-label="Move card">
+          {currentCol && currentCol.cardIds.length > 1 && (
+            <div className="card-move-popover__row">
+              <button
+                type="button"
+                className="card-move-popover__step"
+                disabled={posInCol <= 0}
+                onClick={() => {
+                  api.moveCard(card.id, currentCol.id, posInCol - 1);
+                  setMoveOpen(false);
+                }}
+              >
+                &uarr; Up
+              </button>
+              <button
+                type="button"
+                className="card-move-popover__step"
+                disabled={posInCol >= currentCol.cardIds.length - 1}
+                onClick={() => {
+                  api.moveCard(card.id, currentCol.id, posInCol + 1);
+                  setMoveOpen(false);
+                }}
+              >
+                &darr; Down
+              </button>
+            </div>
+          )}
+          <div className="card-move-popover__heading">Move to column</div>
+          <ul className="card-move-popover__list">
+            {api.state.columns.map((col) => (
+              <li key={col.id}>
+                <button
+                  type="button"
+                  className={`card-move-popover__option${col.id === columnId ? ' is-current' : ''}`}
+                  disabled={col.id === columnId}
+                  onClick={() => {
+                    api.moveCard(card.id, col.id, col.cardIds.length);
+                    setMoveOpen(false);
+                  }}
+                >
+                  {col.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {editingDate && (
         <DatePicker
@@ -255,6 +359,14 @@ function CalendarIcon() {
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  );
+}
+
+function MoveIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 5l7 7-7 7" />
     </svg>
   );
 }

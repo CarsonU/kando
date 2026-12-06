@@ -1653,3 +1653,79 @@ input:focus-visible {
 .undo-toast__close:hover {
   opacity: 1;
 }
+
+/* ---------------------------------------------------------------------------
+   Card Move-to popover
+   --------------------------------------------------------------------------- */
+.card-move-popover {
+  position: absolute;
+  top: 32px;
+  right: 8px;
+  z-index: 30;
+  width: 180px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lift);
+}
+
+.card-move-popover__row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.card-move-popover__step {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.card-move-popover__step:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.card-move-popover__step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.card-move-popover__heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 2px 6px 4px;
+}
+
+.card-move-popover__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card-move-popover__option {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.card-move-popover__option:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.card-move-popover__option.is-current {
+  color: var(--text-faint);
+  cursor: default;
+}

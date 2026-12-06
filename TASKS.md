@@ -54,7 +54,7 @@
   - "Archive all" in a column header also archives every card immediately without confirmation or Undo.
   - Add an Undo toast (or confirmation prompt) so accidental clicks are recoverable.
 
-- [ ] **Support touch & keyboard card movement (`src/components/Card.tsx`, `src/components/Board.tsx`, `src/components/Column.tsx`)**
+- [x] **Support touch & keyboard card movement (`src/components/Card.tsx`, `src/components/Board.tsx`, `src/components/Column.tsx`)**
   - HTML5 `draggable` does not work on mobile/touch devices and is not keyboard-accessible.
   - Add a "Move to column…" menu on cards (and/or pointer/touch drag + keyboard shortcuts) so cards can be moved without a mouse.
 
