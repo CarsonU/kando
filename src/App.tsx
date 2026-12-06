@@ -5,6 +5,7 @@ import BoardToolbar, { type ViewMode } from './components/BoardToolbar';
 import Settings from './components/Settings';
 import Archive from './components/Archive';
 import CardDetailModal from './components/CardDetailModal';
+import CommandPalette from './components/CommandPalette';
 import { useBoard } from './useBoard';
 import { useCollapsedColumns } from './useCollapsedColumns';
 import { useTheme } from './useTheme';
@@ -135,9 +136,6 @@ export default function App() {
   const cardCount = allCards.filter((c) => !c.archivedAt).length;
   const archivedCount = allCards.length - cardCount;
 
-  // Suppress unused state warning until CommandPalette mounts in next step
-  void commandOpen;
-
   return (
     <div className="app">
       <BoardToolbar
@@ -196,6 +194,25 @@ export default function App() {
           api={api}
           onClose={() => setArchiveOpen(false)}
           onOpenCard={setSelectedCardId}
+        />
+      )}
+      {commandOpen && (
+        <CommandPalette
+          api={api}
+          theme={theme}
+          viewMode={viewMode}
+          sortByDue={sortByDue}
+          priorityOnly={priorityOnly}
+          dueUrgentOnly={dueUrgentOnly}
+          onViewChange={setViewMode}
+          onToggleSort={() => setSortByDue((v) => !v)}
+          onTogglePriorityOnly={() => setPriorityOnly((v) => !v)}
+          onToggleDueUrgentOnly={() => setDueUrgentOnly((v) => !v)}
+          onClearAllFilters={clearAllFilters}
+          onOpenCard={setSelectedCardId}
+          onOpenArchive={() => setArchiveOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onClose={() => setCommandOpen(false)}
         />
       )}
       {selectedCardId && api.state.cards[selectedCardId] && (
