@@ -4,6 +4,7 @@ import TagBoard from './components/TagBoard';
 import BoardToolbar, { type ViewMode } from './components/BoardToolbar';
 import Settings from './components/Settings';
 import Archive from './components/Archive';
+import CardDetailModal from './components/CardDetailModal';
 import { useBoard } from './useBoard';
 import { useCollapsedColumns } from './useCollapsedColumns';
 import { useTheme } from './useTheme';
@@ -190,7 +191,13 @@ export default function App() {
       </main>
       {settingsOpen && <Settings api={api} onClose={() => setSettingsOpen(false)} />}
       {archiveOpen && <Archive api={api} onClose={() => setArchiveOpen(false)} />}
-      {selectedCardId && !api.state.cards[selectedCardId] && null}
+      {selectedCardId && api.state.cards[selectedCardId] && (
+        <CardDetailModal
+          cardId={selectedCardId}
+          api={api}
+          onClose={() => setSelectedCardId(null)}
+        />
+      )}
       {api.undoToast && (
         <div className="undo-toast" role="status" aria-live="polite">
           <span className="undo-toast__label">{api.undoToast.label}</span>

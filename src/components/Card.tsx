@@ -19,6 +19,8 @@ interface CardProps {
   columnLabel?: string;
   /** Open the rich card detail drawer. */
   onOpen?: () => void;
+  /** Render as a static floating drag overlay clone. */
+  isOverlay?: boolean;
 }
 
 type DueStatus = 'overdue' | 'today' | 'upcoming';
@@ -48,6 +50,8 @@ export default function Card({
   onDragEnd,
   disableDrag = false,
   columnLabel,
+  onOpen,
+  isOverlay = false,
 }: CardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(card.title);
@@ -134,25 +138,46 @@ export default function Card({
   const currentCol = colIndex >= 0 ? api.state.columns[colIndex] : undefined;
   const posInCol = currentCol ? currentCol.cardIds.indexOf(card.id) : -1;
 
+  const checklist = card.checklist ?? [];
+  const checkTotal = checklist.length;
+  const checkDone = checklist.filter((i) => i.done).length;
+  const hasNotes = Boolean(card.description?.trim());
+  const hasFooter = Boolean(card.dueDate || checkTotal > 0 || hasNotes || columnLabel);
+
   function handleCardKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-    if (disableDrag || e.target !== e.currentTarget) return;
+    if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      if (onOpen) onOpen();
+      else startEditing();
+      return;
+    }
+    if (e.key.toLowerCase() === 'e' && !e.altKey && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       startEditing();
       return;
     }
-    if (!e.altKey) return;
+    if (disableDrag || !e.altKey) return;
     if (e.key === 'ArrowUp' && currentCol && posInCol > 0) {
       e.preventDefault();
       api.moveCard(card.id, currentCol.id, posInCol - 1);
-    } else if (e.key === 'ArrowDown' && currentCol && posInCol >= 0 && posInCol < currentCol.cardIds.length - 1) {
+    } else if (
+      e.key === 'ArrowDown' &&
+      currentCol &&
+      posInCol >= 0 &&
+      posInCol < currentCol.cardIds.length - 1
+    ) {
       e.preventDefault();
       api.moveCard(card.id, currentCol.id, posInCol + 1);
     } else if (e.key === 'ArrowLeft' && colIndex > 0) {
       e.preventDefault();
       const target = api.state.columns[colIndex - 1];
       api.moveCard(card.id, target.id, target.cardIds.length);
-    } else if (e.key === 'ArrowRight' && colIndex >= 0 && colIndex < api.state.columns.length - 1) {
+    } else if (
+      e.key === 'ArrowRight' &&
+      colIndex >= 0 &&
+      colIndex < api.state.columns.length - 1
+    ) {
       e.preventDefault();
       const target = api.state.columns[colIndex + 1];
       api.moveCard(card.id, target.id, target.cardIds.length);
@@ -164,16 +189,24 @@ export default function Card({
       ref={cardRef}
       className={`card${isDragging ? ' card--dragging' : ''}${
         card.priority ? ' card--priority' : ''
+      }${isOverlay ? ' card--overlay' : ''}${
+        pickerOpen || editingDate || moveOpen ? ' is-menu-open' : ''
       }`}
       data-card-id={card.id}
-      tabIndex={disableDrag ? undefined : 0}
+      tabIndex={isOverlay ? undefined : 0}
       onKeyDown={handleCardKeyDown}
-      draggable={!disableDrag && !pickerOpen && !editingDate && !moveOpen}
+      onClick={(e) => {
+        if (isOverlay || pickerOpen || editingDate || moveOpen) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('button')) return;
+        onOpen?.();
+      }}
+      draggable={!disableDrag && !isOverlay && !pickerOpen && !editingDate && !moveOpen && Boolean(onDragStart)}
       onDragStart={(e) => {
-        if (disableDrag) return;
+        if (disableDrag || !onDragStart) return;
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', card.id);
-        onDragStart?.(card.id, columnId);
+        onDragStart(card.id, columnId);
       }}
       onDragEnd={onDragEnd}
     >
@@ -197,97 +230,119 @@ export default function Card({
       )}
 
       <div className="card__body">
-        <span className="card__title" onDoubleClick={startEditing}>
+        <span
+          className="card__title"
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            startEditing();
+          }}
+        >
           {card.title}
         </span>
       </div>
 
-      {(card.dueDate || columnLabel) && (
+      {hasFooter && (
         <div className="card__footer">
           {card.dueDate && (
             <button
               type="button"
               className={`due-pill due-pill--${dueStatus(card.dueDate)}`}
               title="Edit due date"
-              onClick={() => setEditingDate(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditingDate(true);
+              }}
             >
               <CalendarIcon />
               {formatDue(card.dueDate)}
             </button>
           )}
+          {checkTotal > 0 && (
+            <span
+              className={`checklist-pill${checkDone === checkTotal ? ' is-complete' : ''}`}
+              title={`${checkDone} of ${checkTotal} subtasks completed`}
+            >
+              <CheckIcon />
+              {checkDone}/{checkTotal}
+            </span>
+          )}
+          {hasNotes && (
+            <span className="notes-pill" title="Has notes">
+              <NotesIcon />
+            </span>
+          )}
           {columnLabel && <span className="card__column-badge">{columnLabel}</span>}
         </div>
       )}
 
-      <div className="card__actions">
-        <button
-          type="button"
-          className="card__action"
-          aria-label="Edit card"
-          title="Edit (or double-click / Enter)"
-          onClick={startEditing}
-        >
-          <EditIcon />
-        </button>
-        <button
-          type="button"
-          className="card__action"
-          aria-label="Edit tags"
-          title="Tags"
-          onClick={() => setPickerOpen(true)}
-        >
-          <TagIcon />
-        </button>
-        <button
-          type="button"
-          className={`card__action${card.priority ? ' card__action--priority' : ''}`}
-          aria-label={card.priority ? 'Remove priority' : 'Mark as priority'}
-          aria-pressed={!!card.priority}
-          title="Priority"
-          onClick={() => api.toggleCardPriority(card.id)}
-        >
-          <FlagIcon />
-        </button>
-        <button
-          type="button"
-          className="card__action"
-          aria-label="Set due date"
-          title="Due date"
-          onClick={() => setEditingDate(true)}
-        >
-          <CalendarIcon />
-        </button>
-        <button
-          type="button"
-          className="card__action"
-          aria-label="Move card"
-          title="Move to… (or Alt+Arrows)"
-          onClick={() => setMoveOpen((v) => !v)}
-        >
-          <MoveIcon />
-        </button>
-        <button
-          type="button"
-          className="card__action"
-          aria-label="Archive card"
-          title="Archive"
-          onClick={() => api.archiveCard(card.id)}
-        >
-          <ArchiveIcon />
-        </button>
-        <button
-          type="button"
-          className="card__action card__action--danger"
-          aria-label="Delete card"
-          title="Delete card"
-          onClick={() => api.deleteCard(card.id)}
-        >
-          &times;
-        </button>
-      </div>
+      {!isOverlay && (
+        <div className="card__hover-bar" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="card__action"
+            aria-label="Quick edit title"
+            title="Quick edit title (E)"
+            onClick={startEditing}
+          >
+            <EditIcon />
+          </button>
+          <button
+            type="button"
+            className={`card__action${card.priority ? ' card__action--priority' : ''}`}
+            aria-label={card.priority ? 'Remove priority' : 'Mark as priority'}
+            aria-pressed={!!card.priority}
+            title="Toggle priority"
+            onClick={() => api.toggleCardPriority(card.id)}
+          >
+            <FlagIcon />
+          </button>
+          <button
+            type="button"
+            className="card__action"
+            aria-label="Edit tags"
+            title="Tags"
+            onClick={() => setPickerOpen(true)}
+          >
+            <TagIcon />
+          </button>
+          <button
+            type="button"
+            className="card__action"
+            aria-label="Set due date"
+            title="Due date"
+            onClick={() => setEditingDate(true)}
+          >
+            <CalendarIcon />
+          </button>
+          <button
+            type="button"
+            className="card__action"
+            aria-label="Move card"
+            title="Move to… (Alt+Arrows)"
+            onClick={() => setMoveOpen((v) => !v)}
+          >
+            <MoveIcon />
+          </button>
+          <button
+            type="button"
+            className="card__action"
+            aria-label="Archive card"
+            title="Archive"
+            onClick={() => api.archiveCard(card.id)}
+          >
+            <ArchiveIcon />
+          </button>
+        </div>
+      )}
 
       {moveOpen && (
-        <div className="card-move-popover" ref={moveRef} role="menu" aria-label="Move card">
+        <div
+          className="card-move-popover"
+          ref={moveRef}
+          role="menu"
+          aria-label="Move card"
+          onClick={(e) => e.stopPropagation()}
+        >
           {currentCol && currentCol.cardIds.length > 1 && (
             <div className="card-move-popover__row">
               <button
@@ -361,7 +416,7 @@ export default function Card({
 
 function EditIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
     </svg>
@@ -370,7 +425,7 @@ function EditIcon() {
 
 function TagIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
       <circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none" />
     </svg>
@@ -379,7 +434,7 @@ function TagIcon() {
 
 function FlagIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 21V4h13l-2 4 2 4H4" />
     </svg>
   );
@@ -387,16 +442,33 @@ function FlagIcon() {
 
 function CalendarIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
     </svg>
   );
 }
 
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 11l3 3L22 4" />
+      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+    </svg>
+  );
+}
+
+function NotesIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h10" />
+    </svg>
+  );
+}
+
 function MoveIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12h14M13 5l7 7-7 7" />
     </svg>
   );
@@ -404,7 +476,7 @@ function MoveIcon() {
 
 function ArchiveIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="3" y="4" width="18" height="4" rx="1" />
       <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
       <path d="M10 12h4" />
