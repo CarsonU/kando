@@ -44,7 +44,7 @@
 - [x] **Add backend tests (`server/index.mjs`)**
   - Use Node's built-in `node --test` runner (zero dependencies) to test `/api/health`, `/api/version`, `/api/board` GET/PUT, payload size limits, invalid JSON/shape handling, and persistence across reloads.
 
-- [ ] **Add linting & formatting (`package.json`)**
+- [x] **Add linting & formatting (`package.json`)**
   - Configure ESLint (with TypeScript & React hooks rules) and/or Prettier so code style and hook dependency issues are caught automatically.
 
 ## 4. User Experience & Flow

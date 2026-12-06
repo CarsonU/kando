@@ -31,7 +31,9 @@ export function useBoard() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const localRevRef = useRef(0); // incremented on every local edit
   const latestStateRef = useRef(state);
-  latestStateRef.current = state;
+  useEffect(() => {
+    latestStateRef.current = state;
+  }, [state]);
 
   /** Apply a board received from the server without echoing it back as a save. */
   const applyRemote = useCallback((board: BoardState, version: number) => {
