@@ -77,5 +77,5 @@
   - Reordering cards within a column while `sortByDue` is enabled updates `column.cardIds` but `orderCards()` immediately re-sorts them, making the card snap back.
   - Show a subtle hint or disable intra-column reorder while sorted by due date.
 
-- [ ] **Add bulk actions in Archive (`src/components/Archive.tsx`)**
+- [x] **Add bulk actions in Archive (`src/components/Archive.tsx`)**
   - Add "Empty archive" / bulk delete (with confirmation) and/or bulk restore so managing a large archive doesn't require clicking one item at a time.

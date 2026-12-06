@@ -422,6 +422,50 @@ export function useBoard() {
     });
   }, []);
 
+  /** Restore every archived card back to its original (or first) column. */
+  const restoreAllArchived = useCallback(() => {
+    setState((prev) => {
+      const archivedCards = Object.values(prev.cards).filter((c) => c.archivedAt);
+      if (archivedCards.length === 0 || prev.columns.length === 0) return prev;
+      const cards = { ...prev.cards };
+      const colAdditions = new Map<string, string[]>();
+      for (const card of archivedCards) {
+        const target =
+          prev.columns.find((col) => col.id === card.archivedFrom) ?? prev.columns[0];
+        const { archivedAt: _a, archivedFrom: _f, ...rest } = card;
+        cards[card.id] = rest;
+        const list = colAdditions.get(target.id) ?? [];
+        list.push(card.id);
+        colAdditions.set(target.id, list);
+      }
+      return {
+        ...prev,
+        cards,
+        columns: prev.columns.map((col) => {
+          const added = colAdditions.get(col.id);
+          return added ? { ...col, cardIds: [...col.cardIds, ...added] } : col;
+        }),
+      };
+    });
+  }, []);
+
+  /** Permanently delete all archived cards (undoable via toast). */
+  const clearArchive = useCallback(() => {
+    setState((prev) => {
+      const archivedIds = Object.values(prev.cards)
+        .filter((c) => c.archivedAt)
+        .map((c) => c.id);
+      if (archivedIds.length === 0) return prev;
+      pushUndo(
+        `Emptied archive (${archivedIds.length} card${archivedIds.length === 1 ? '' : 's'})`,
+        prev,
+      );
+      const cards = { ...prev.cards };
+      for (const id of archivedIds) delete cards[id];
+      return { ...prev, cards };
+    });
+  }, [pushUndo]);
+
   /** Flag or unflag a card as priority. */
   const toggleCardPriority = useCallback((cardId: string) => {
     setState((prev) => {
@@ -497,6 +541,8 @@ export function useBoard() {
     archiveCard,
     archiveAllInColumn,
     restoreCard,
+    restoreAllArchived,
+    clearArchive,
     addColumn,
     renameColumn,
     deleteColumn,

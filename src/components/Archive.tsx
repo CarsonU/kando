@@ -25,7 +25,12 @@ export default function Archive({ api, onClose }: ArchiveProps) {
     return map;
   }, [api.state.columns]);
 
-  // Archived cards, most recently archived first.
+  const totalArchived = useMemo(
+    () => Object.values(api.state.cards).filter((c) => c.archivedAt).length,
+    [api.state.cards],
+  );
+
+  // Archived cards matching search, most recently archived first.
   const archived = useMemo(() => {
     const q = query.trim().toLowerCase();
     return Object.values(api.state.cards)
@@ -65,6 +70,32 @@ export default function Archive({ api, onClose }: ArchiveProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+            {totalArchived > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="archive-toolbar__btn"
+                  onClick={api.restoreAllArchived}
+                >
+                  Restore all
+                </button>
+                <button
+                  type="button"
+                  className="archive-toolbar__btn archive-toolbar__btn--danger"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Permanently delete all ${totalArchived} archived card(s)?`,
+                      )
+                    ) {
+                      api.clearArchive();
+                    }
+                  }}
+                >
+                  Empty archive
+                </button>
+              </>
+            )}
           </div>
           {archived.length > 0 ? (
             <ul className="archive-list">
