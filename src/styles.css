@@ -1603,3 +1603,53 @@ input:focus-visible {
   font-size: 0.8rem;
   color: var(--text-faint);
 }
+
+/* ---------------------------------------------------------------------------
+   Undo toast
+   --------------------------------------------------------------------------- */
+.undo-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 13px;
+  box-shadow: var(--shadow-lift);
+}
+
+.undo-toast__btn {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.undo-toast__btn:hover {
+  background: var(--accent-strong);
+}
+
+.undo-toast__close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.undo-toast__close:hover {
+  opacity: 1;
+}

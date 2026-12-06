@@ -21,6 +21,32 @@ const POLL_INTERVAL_MS = 2000;
 export function useBoard() {
   const [state, setState] = useState<BoardState>(() => loadBoard());
   const [status, setStatus] = useState<SyncStatus>('connecting');
+  const [undoToast, setUndoToast] = useState<{ label: string } | null>(null);
+  const undoSnapshotRef = useRef<BoardState | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pushUndo = useCallback((label: string, snapshot: BoardState) => {
+    undoSnapshotRef.current = snapshot;
+    setUndoToast({ label });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => {
+      undoSnapshotRef.current = null;
+      setUndoToast(null);
+    }, 6000);
+  }, []);
+
+  const dismissUndo = useCallback(() => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoSnapshotRef.current = null;
+    setUndoToast(null);
+  }, []);
+
+  const undo = useCallback(() => {
+    const snapshot = undoSnapshotRef.current;
+    if (!snapshot) return;
+    dismissUndo();
+    setState(snapshot);
+  }, [dismissUndo]);
 
   // Sync bookkeeping (refs so they don't trigger renders).
   const versionRef = useRef(-1); // last server version we've seen
@@ -129,10 +155,11 @@ export function useBoard() {
     }, SAVE_DEBOUNCE_MS);
   }, [state, flushSave]);
 
-  // Clear any pending debounce timer on unmount.
+  // Clear any pending debounce/undo timers on unmount.
   useEffect(() => {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     };
   }, []);
 
@@ -203,20 +230,25 @@ export function useBoard() {
     });
   }, []);
 
-  const deleteCard = useCallback((cardId: string) => {
-    setState((prev) => {
-      const cards = { ...prev.cards };
-      delete cards[cardId];
-      return {
-        ...prev,
-        cards,
-        columns: prev.columns.map((col) => ({
-          ...col,
-          cardIds: col.cardIds.filter((id) => id !== cardId),
-        })),
-      };
-    });
-  }, []);
+  const deleteCard = useCallback(
+    (cardId: string) => {
+      setState((prev) => {
+        if (!prev.cards[cardId]) return prev;
+        pushUndo('Card deleted', prev);
+        const cards = { ...prev.cards };
+        delete cards[cardId];
+        return {
+          ...prev,
+          cards,
+          columns: prev.columns.map((col) => ({
+            ...col,
+            cardIds: col.cardIds.filter((id) => id !== cardId),
+          })),
+        };
+      });
+    },
+    [pushUndo],
+  );
 
   /**
    * Move a card to `toColumnId` at position `toIndex`. Works both within a
@@ -343,25 +375,30 @@ export function useBoard() {
   }, []);
 
   /** Archive every card currently in a column, emptying it. */
-  const archiveAllInColumn = useCallback((columnId: string) => {
-    setState((prev) => {
-      const column = prev.columns.find((col) => col.id === columnId);
-      if (!column || column.cardIds.length === 0) return prev;
-      const now = new Date().toISOString();
-      const cards = { ...prev.cards };
-      for (const id of column.cardIds) {
-        const card = cards[id];
-        if (card) cards[id] = { ...card, archivedAt: now, archivedFrom: columnId };
-      }
-      return {
-        ...prev,
-        cards,
-        columns: prev.columns.map((col) =>
-          col.id === columnId ? { ...col, cardIds: [] } : col,
-        ),
-      };
-    });
-  }, []);
+  const archiveAllInColumn = useCallback(
+    (columnId: string) => {
+      setState((prev) => {
+        const column = prev.columns.find((col) => col.id === columnId);
+        if (!column || column.cardIds.length === 0) return prev;
+        const count = column.cardIds.length;
+        pushUndo(`Archived ${count} card${count === 1 ? '' : 's'}`, prev);
+        const now = new Date().toISOString();
+        const cards = { ...prev.cards };
+        for (const id of column.cardIds) {
+          const card = cards[id];
+          if (card) cards[id] = { ...card, archivedAt: now, archivedFrom: columnId };
+        }
+        return {
+          ...prev,
+          cards,
+          columns: prev.columns.map((col) =>
+            col.id === columnId ? { ...col, cardIds: [] } : col,
+          ),
+        };
+      });
+    },
+    [pushUndo],
+  );
 
   /**
    * Restore an archived card to the board. It returns to the column it was
@@ -464,6 +501,9 @@ export function useBoard() {
     renameColumn,
     deleteColumn,
     moveColumn,
+    undoToast,
+    undo,
+    dismissUndo,
   };
 }
 

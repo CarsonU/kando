@@ -49,7 +49,7 @@
 
 ## 4. User Experience & Flow
 
-- [ ] **Add confirmation or Undo toast for destructive card/column actions (`src/components/Card.tsx`, `src/components/Column.tsx`)**
+- [x] **Add confirmation or Undo toast for destructive card/column actions (`src/components/Card.tsx`, `src/components/Column.tsx`)**
   - Deleting a card (`×`) currently removes it permanently with no confirmation or Undo.
   - "Archive all" in a column header also archives every card immediately without confirmation or Undo.
   - Add an Undo toast (or confirmation prompt) so accidental clicks are recoverable.

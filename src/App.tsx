@@ -83,6 +83,22 @@ export default function App() {
       </main>
       {settingsOpen && <Settings api={api} onClose={() => setSettingsOpen(false)} />}
       {archiveOpen && <Archive api={api} onClose={() => setArchiveOpen(false)} />}
+      {api.undoToast && (
+        <div className="undo-toast" role="status" aria-live="polite">
+          <span className="undo-toast__label">{api.undoToast.label}</span>
+          <button type="button" className="undo-toast__btn" onClick={api.undo}>
+            Undo
+          </button>
+          <button
+            type="button"
+            className="undo-toast__close"
+            aria-label="Dismiss"
+            onClick={api.dismissUndo}
+          >
+            &times;
+          </button>
+        </div>
+      )}
     </div>
   );
 }
