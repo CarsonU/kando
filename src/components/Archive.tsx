@@ -6,9 +6,10 @@ import type { BoardApi } from '../useBoard';
 interface ArchiveProps {
   api: BoardApi;
   onClose: () => void;
+  onOpenCard?: (cardId: string) => void;
 }
 
-export default function Archive({ api, onClose }: ArchiveProps) {
+export default function Archive({ api, onClose, onOpenCard }: ArchiveProps) {
   const [query, setQuery] = useState('');
   // Close on Escape.
   useEffect(() => {
@@ -122,7 +123,20 @@ export default function Archive({ api, onClose }: ArchiveProps) {
                           ))}
                         </div>
                       )}
-                      <span className="archive-item__title">{card.title}</span>
+                      {onOpenCard ? (
+                        <button
+                          type="button"
+                          className="archive-item__title-btn"
+                          onClick={() => {
+                            onClose();
+                            onOpenCard(card.id);
+                          }}
+                        >
+                          {card.title}
+                        </button>
+                      ) : (
+                        <span className="archive-item__title">{card.title}</span>
+                      )}
                       <span className="archive-item__meta">
                         {origin ? `from ${origin}` : 'from a deleted column'}
                         {card.dueDate ? ` · due ${card.dueDate}` : ''}

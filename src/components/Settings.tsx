@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { BoardApi } from '../useBoard';
+import type { ThemeApi, ThemeMode } from '../useTheme';
 import type { Tag } from '../types';
-import { TAG_COLORS, DEFAULT_TAG_COLOR } from '../palette';
+import { ACCENT_PRESETS, DEFAULT_TAG_COLOR, TAG_COLORS } from '../palette';
+import { isValidBoard } from '../storage';
+import { toISODate } from '../dateUtils';
 
 interface SettingsProps {
   api: BoardApi;
+  theme: ThemeApi;
   onClose: () => void;
 }
 
-export default function Settings({ api, onClose }: SettingsProps) {
+export default function Settings({ api, theme, onClose }: SettingsProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importMsg, setImportMsg] = useState<{ text: string; error?: boolean } | null>(null);
 
   // Close on Escape.
   useEffect(() => {
@@ -32,16 +38,59 @@ export default function Settings({ api, onClose }: SettingsProps) {
 
   const tags = Object.values(api.state.tags);
 
+  function handleExport() {
+    const slug = (api.state.title || 'kando')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const blob = new Blob([JSON.stringify(api.state, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug || 'kando'}-${toISODate(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed: unknown = JSON.parse(text);
+      const candidate =
+        parsed && typeof parsed === 'object' && 'board' in parsed && !('columns' in parsed)
+          ? (parsed as { board: unknown }).board
+          : parsed;
+      if (!isValidBoard(candidate)) {
+        setImportMsg({ text: 'File does not contain a valid Kando board.', error: true });
+        return;
+      }
+      api.importBoard(candidate);
+      setImportMsg({ text: 'Board imported! Use Undo if needed.' });
+    } catch {
+      setImportMsg({ text: 'Could not parse JSON file.', error: true });
+    }
+  }
+
+  const modes: { id: ThemeMode; label: string }[] = [
+    { id: 'system', label: 'System' },
+    { id: 'light', label: 'Light' },
+    { id: 'dark', label: 'Dark' },
+  ];
+
   return createPortal(
     <div
       className="modal-overlay"
       onMouseDown={(e) => {
-        // Close only when the backdrop itself (not the panel) is pressed.
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="modal"
+        className="modal modal--wide"
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
@@ -61,7 +110,91 @@ export default function Settings({ api, onClose }: SettingsProps) {
           </button>
         </header>
 
-        <div className="modal__body">
+        <div className="modal__body settings-body">
+          {/* Appearance */}
+          <section className="settings-section">
+            <h3 className="settings-section__title">Appearance</h3>
+            <div className="settings-appearance">
+              <div className="settings-row">
+                <span className="settings-row__label">Theme</span>
+                <div className="toolbar-segmented" role="group" aria-label="Color theme">
+                  {modes.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`toolbar-segmented__btn${theme.mode === m.id ? ' is-active' : ''}`}
+                      aria-pressed={theme.mode === m.id}
+                      onClick={() => theme.setMode(m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="settings-row">
+                <span className="settings-row__label">Accent</span>
+                <div className="settings-accents" role="group" aria-label="Accent color">
+                  {ACCENT_PRESETS.map((preset) => {
+                    const active = theme.accentId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`settings-accent-btn${active ? ' is-selected' : ''}`}
+                        aria-pressed={active}
+                        title={preset.label}
+                        onClick={() => theme.setAccentId(preset.id)}
+                      >
+                        <span
+                          className="settings-accent-btn__dot"
+                          style={{ background: preset.light.accent }}
+                        />
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Data Export / Import */}
+          <section className="settings-section">
+            <h3 className="settings-section__title">Backup &amp; Restore</h3>
+            <p className="settings-section__hint">
+              Download your board as JSON or restore from a previous backup.
+            </p>
+            <div className="settings-backup-actions">
+              <button type="button" className="toolbar-btn" onClick={handleExport}>
+                Export JSON
+              </button>
+              <button
+                type="button"
+                className="toolbar-btn"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Import JSON…
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={handleImportFile}
+              />
+            </div>
+            {importMsg && (
+              <p
+                className={`settings-import-msg${importMsg.error ? ' is-error' : ''}`}
+                role="status"
+              >
+                {importMsg.text}
+              </p>
+            )}
+          </section>
+
+          {/* Tags */}
           <section className="settings-section">
             <h3 className="settings-section__title">Tags</h3>
             <p className="settings-section__hint">
@@ -79,7 +212,8 @@ export default function Settings({ api, onClose }: SettingsProps) {
                     onRecolor={(color) => api.updateTag(tag.id, { color })}
                     onDelete={() => {
                       const n = usage[tag.id] ?? 0;
-                      const suffix = n > 0 ? ` It's used on ${n} card${n === 1 ? '' : 's'}.` : '';
+                      const suffix =
+                        n > 0 ? ` It's used on ${n} card${n === 1 ? '' : 's'}.` : '';
                       if (window.confirm(`Delete tag "${tag.name}"?${suffix}`)) {
                         api.deleteTag(tag.id);
                       }
@@ -92,6 +226,43 @@ export default function Settings({ api, onClose }: SettingsProps) {
             )}
 
             <NewTagRow onCreate={(name, color) => api.createTag(name, color)} />
+          </section>
+
+          {/* Keyboard Shortcuts */}
+          <section className="settings-section">
+            <h3 className="settings-section__title">Shortcuts &amp; Smart Input</h3>
+            <dl className="settings-shortcuts">
+              <div>
+                <dt>
+                  <kbd className="toolbar-kbd">⌘K</kbd> / <kbd className="toolbar-kbd">Ctrl+K</kbd>
+                </dt>
+                <dd>Command palette &amp; jump to card</dd>
+              </div>
+              <div>
+                <dt>
+                  <kbd className="toolbar-kbd">/</kbd>
+                </dt>
+                <dd>Focus search bar</dd>
+              </div>
+              <div>
+                <dt>
+                  <kbd className="toolbar-kbd">Enter</kbd> / <kbd className="toolbar-kbd">E</kbd>
+                </dt>
+                <dd>Open card details / quick-edit focused card</dd>
+              </div>
+              <div>
+                <dt>
+                  <kbd className="toolbar-kbd">Alt</kbd> + <kbd className="toolbar-kbd">Arrows</kbd>
+                </dt>
+                <dd>Move focused card across or within columns</dd>
+              </div>
+              <div>
+                <dt>
+                  <code>#tag ! @tomorrow</code>
+                </dt>
+                <dd>Inline tokens when adding a new card</dd>
+              </div>
+            </dl>
           </section>
         </div>
       </div>
@@ -111,7 +282,6 @@ interface SettingsTagRowProps {
 function SettingsTagRow({ tag, count, onRename, onRecolor, onDelete }: SettingsTagRowProps) {
   const [name, setName] = useState(tag.name);
 
-  // Keep the field in sync if the tag changes elsewhere (e.g. a remote sync).
   useEffect(() => {
     setName(tag.name);
   }, [tag.name]);
@@ -119,7 +289,7 @@ function SettingsTagRow({ tag, count, onRename, onRecolor, onDelete }: SettingsT
   function commit() {
     const trimmed = name.trim();
     if (trimmed && trimmed !== tag.name) onRename(trimmed);
-    else setName(tag.name); // revert an empty/unchanged edit
+    else setName(tag.name);
   }
 
   return (
@@ -140,7 +310,7 @@ function SettingsTagRow({ tag, count, onRename, onRecolor, onDelete }: SettingsT
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              commit(); // commit directly; don't rely on blur() firing onBlur
+              commit();
               (e.target as HTMLInputElement).blur();
             } else if (e.key === 'Escape') {
               e.preventDefault();
@@ -149,7 +319,10 @@ function SettingsTagRow({ tag, count, onRename, onRecolor, onDelete }: SettingsT
             }
           }}
         />
-        <span className="settings-tag__count" title={`Used on ${count} card${count === 1 ? '' : 's'}`}>
+        <span
+          className="settings-tag__count"
+          title={`Used on ${count} card${count === 1 ? '' : 's'}`}
+        >
           {count}
         </span>
         <button

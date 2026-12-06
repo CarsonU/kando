@@ -135,9 +135,8 @@ export default function App() {
   const cardCount = allCards.filter((c) => !c.archivedAt).length;
   const archivedCount = allCards.length - cardCount;
 
-  // Suppress unused state warning until CommandPalette & CardDetailModal mount in next steps
+  // Suppress unused state warning until CommandPalette mounts in next step
   void commandOpen;
-  void theme;
 
   return (
     <div className="app">
@@ -189,8 +188,16 @@ export default function App() {
           />
         )}
       </main>
-      {settingsOpen && <Settings api={api} onClose={() => setSettingsOpen(false)} />}
-      {archiveOpen && <Archive api={api} onClose={() => setArchiveOpen(false)} />}
+      {settingsOpen && (
+        <Settings api={api} theme={theme} onClose={() => setSettingsOpen(false)} />
+      )}
+      {archiveOpen && (
+        <Archive
+          api={api}
+          onClose={() => setArchiveOpen(false)}
+          onOpenCard={setSelectedCardId}
+        />
+      )}
       {selectedCardId && api.state.cards[selectedCardId] && (
         <CardDetailModal
           cardId={selectedCardId}

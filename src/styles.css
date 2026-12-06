@@ -2987,3 +2987,155 @@ input:focus-visible {
   text-align: center;
   font-style: italic;
 }
+
+/* ---------------------------------------------------------------------------
+   Upgraded Settings: Appearance, Backup/Restore & Shortcuts
+   --------------------------------------------------------------------------- */
+.modal--wide {
+  max-width: 510px;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-height: 76vh;
+  overflow-y: auto;
+}
+
+.settings-section + .settings-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-appearance {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settings-row__label {
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.settings-accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-accent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 550;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+
+.settings-accent-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.settings-accent-btn.is-selected {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.settings-accent-btn__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.settings-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-import-msg {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  font-weight: 550;
+  color: #30a46c;
+}
+
+.settings-import-msg.is-error {
+  color: var(--danger);
+}
+
+.settings-shortcuts {
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.8rem;
+}
+
+.settings-shortcuts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--surface-sunken);
+}
+
+.settings-shortcuts dt {
+  font-weight: 550;
+  color: var(--text);
+}
+
+.settings-shortcuts dt code {
+  font-size: 0.74rem;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.settings-shortcuts dd {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.77rem;
+}
+
+.archive-item__title-btn {
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.archive-item__title-btn:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
