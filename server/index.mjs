@@ -139,5 +139,3 @@ function isBoard(value) {
   if (value.tags !== undefined && !isPlainObject(value.tags)) return false;
   return true;
 }
-
-

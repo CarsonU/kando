@@ -186,15 +186,9 @@ export default function App() {
           />
         )}
       </main>
-      {settingsOpen && (
-        <Settings api={api} theme={theme} onClose={() => setSettingsOpen(false)} />
-      )}
+      {settingsOpen && <Settings api={api} theme={theme} onClose={() => setSettingsOpen(false)} />}
       {archiveOpen && (
-        <Archive
-          api={api}
-          onClose={() => setArchiveOpen(false)}
-          onOpenCard={setSelectedCardId}
-        />
+        <Archive api={api} onClose={() => setArchiveOpen(false)} onOpenCard={setSelectedCardId} />
       )}
       {commandOpen && (
         <CommandPalette

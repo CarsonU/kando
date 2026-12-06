@@ -352,11 +352,7 @@ export function useBoard() {
       const target = columns.find((col) => col.id === toColumnId);
       if (!target) return prev;
       const index = Math.max(0, Math.min(toIndex, target.cardIds.length));
-      target.cardIds = [
-        ...target.cardIds.slice(0, index),
-        cardId,
-        ...target.cardIds.slice(index),
-      ];
+      target.cardIds = [...target.cardIds.slice(0, index), cardId, ...target.cardIds.slice(index)];
       return { ...prev, columns };
     });
   }, []);
@@ -399,23 +395,20 @@ export function useBoard() {
   }, []);
 
   /** Rename and/or recolor an existing tag. Empty names are ignored. */
-  const updateTag = useCallback(
-    (tagId: string, patch: { name?: string; color?: string }) => {
-      setState((prev) => {
-        const existing = prev.tags[tagId];
-        if (!existing) return prev;
-        const next = { ...existing };
-        if (patch.name !== undefined) {
-          const trimmed = patch.name.trim();
-          if (!trimmed) return prev; // don't allow blanking a tag name
-          next.name = trimmed;
-        }
-        if (patch.color !== undefined) next.color = patch.color;
-        return { ...prev, tags: { ...prev.tags, [tagId]: next } };
-      });
-    },
-    [],
-  );
+  const updateTag = useCallback((tagId: string, patch: { name?: string; color?: string }) => {
+    setState((prev) => {
+      const existing = prev.tags[tagId];
+      if (!existing) return prev;
+      const next = { ...existing };
+      if (patch.name !== undefined) {
+        const trimmed = patch.name.trim();
+        if (!trimmed) return prev; // don't allow blanking a tag name
+        next.name = trimmed;
+      }
+      if (patch.color !== undefined) next.color = patch.color;
+      return { ...prev, tags: { ...prev.tags, [tagId]: next } };
+    });
+  }, []);
 
   /** Delete a tag from the palette and remove it from every card. */
   const deleteTag = useCallback((tagId: string) => {
@@ -478,9 +471,7 @@ export function useBoard() {
         return {
           ...prev,
           cards,
-          columns: prev.columns.map((col) =>
-            col.id === columnId ? { ...col, cardIds: [] } : col,
-          ),
+          columns: prev.columns.map((col) => (col.id === columnId ? { ...col, cardIds: [] } : col)),
         };
       });
     },
@@ -495,8 +486,7 @@ export function useBoard() {
     setState((prev) => {
       const card = prev.cards[cardId];
       if (!card || !card.archivedAt) return prev;
-      const target =
-        prev.columns.find((col) => col.id === card.archivedFrom) ?? prev.columns[0];
+      const target = prev.columns.find((col) => col.id === card.archivedFrom) ?? prev.columns[0];
       if (!target) return prev; // no columns to restore into
       const { archivedAt: _a, archivedFrom: _f, ...rest } = card;
       return {
@@ -517,8 +507,7 @@ export function useBoard() {
       const cards = { ...prev.cards };
       const colAdditions = new Map<string, string[]>();
       for (const card of archivedCards) {
-        const target =
-          prev.columns.find((col) => col.id === card.archivedFrom) ?? prev.columns[0];
+        const target = prev.columns.find((col) => col.id === card.archivedFrom) ?? prev.columns[0];
         const { archivedAt: _a, archivedFrom: _f, ...rest } = card;
         cards[card.id] = rest;
         const list = colAdditions.get(target.id) ?? [];
@@ -571,9 +560,7 @@ export function useBoard() {
       const card = prev.cards[cardId];
       if (!card) return prev;
       const has = card.tagIds.includes(tagId);
-      const tagIds = has
-        ? card.tagIds.filter((t) => t !== tagId)
-        : [...card.tagIds, tagId];
+      const tagIds = has ? card.tagIds.filter((t) => t !== tagId) : [...card.tagIds, tagId];
       return { ...prev, cards: { ...prev.cards, [cardId]: { ...card, tagIds } } };
     });
   }, []);
@@ -592,9 +579,7 @@ export function useBoard() {
     if (!trimmed) return;
     setState((prev) => ({
       ...prev,
-      columns: prev.columns.map((col) =>
-        col.id === columnId ? { ...col, title: trimmed } : col,
-      ),
+      columns: prev.columns.map((col) => (col.id === columnId ? { ...col, title: trimmed } : col)),
     }));
   }, []);
 

@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Card as CardType, Column as ColumnType } from '../types';
 import type { BoardApi } from '../useBoard';
@@ -124,9 +120,7 @@ export default function Column({
     } else if (untaggedOnly) {
       ids = ids.filter((id) => api.state.cards[id].tagIds.length === 0);
     } else if (filterTagIds.length > 0) {
-      ids = ids.filter((id) =>
-        api.state.cards[id].tagIds.some((t) => filterTagIds.includes(t)),
-      );
+      ids = ids.filter((id) => api.state.cards[id].tagIds.some((t) => filterTagIds.includes(t)));
     }
     if (priorityOnly) {
       ids = ids.filter((id) => Boolean(api.state.cards[id].priority));
@@ -158,10 +152,7 @@ export default function Column({
     sortByDue,
   ]);
 
-  const sortableCardIds = useMemo(
-    () => visibleIds.map((id) => `card:${id}`),
-    [visibleIds],
-  );
+  const sortableCardIds = useMemo(() => visibleIds.map((id) => `card:${id}`), [visibleIds]);
 
   const smartPreview = useMemo(
     () => (draft.trim() ? parseSmartCardInput(draft, api.state.tags) : null),
@@ -245,9 +236,7 @@ export default function Column({
         >
           {column.title}
         </button>
-        <span className={`column__count${isOverWip ? ' is-over-wip' : ''}`}>
-          {countLabel}
-        </span>
+        <span className={`column__count${isOverWip ? ' is-over-wip' : ''}`}>{countLabel}</span>
       </section>
     );
   }
@@ -379,15 +368,14 @@ export default function Column({
                       disabled={!column.wipLimit}
                       onClick={() =>
                         api.updateColumnMeta(column.id, {
-                          wipLimit: column.wipLimit && column.wipLimit > 1 ? column.wipLimit - 1 : null,
+                          wipLimit:
+                            column.wipLimit && column.wipLimit > 1 ? column.wipLimit - 1 : null,
                         })
                       }
                     >
                       &minus;
                     </button>
-                    <span className="column-menu__wip-val">
-                      {column.wipLimit ?? 'Off'}
-                    </span>
+                    <span className="column-menu__wip-val">{column.wipLimit ?? 'Off'}</span>
                     <button
                       type="button"
                       className="column-menu__step"
@@ -499,9 +487,7 @@ export default function Column({
           />
           {smartPreview?.hasSmartTokens && (
             <div className="composer__smart-preview">
-              {smartPreview.priority && (
-                <span className="card__priority-badge">!!! Priority</span>
-              )}
+              {smartPreview.priority && <span className="card__priority-badge">!!! Priority</span>}
               {smartPreview.dueDate && (
                 <span className="due-pill due-pill--today">{smartPreview.dueDate}</span>
               )}
@@ -553,20 +539,24 @@ function SortableCardSlot({
 
   return (
     <div ref={setNodeRef} style={style} className="column__slot" {...listeners}>
-      <Card
-        card={card}
-        columnId={columnId}
-        isDragging={isDragging}
-        api={api}
-        onOpen={onOpen}
-      />
+      <Card card={card} columnId={columnId} isDragging={isDragging} api={api} onOpen={onOpen} />
     </div>
   );
 }
 
 function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d={direction === 'left' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
     </svg>
   );

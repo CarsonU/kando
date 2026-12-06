@@ -34,8 +34,7 @@ export function defaultBoard(): BoardState {
     {
       id: c1,
       title: 'Welcome! Drag cards or columns anywhere — works on touch & mouse.',
-      description:
-        'Click any card to open its detail drawer, write notes, or track subtasks.',
+      description: 'Click any card to open its detail drawer, write notes, or track subtasks.',
       checklist: [
         { id: makeId(), text: 'Try dragging a card between columns', done: true },
         { id: makeId(), text: 'Press Cmd+K (or Ctrl+K) to open the Command Palette', done: false },

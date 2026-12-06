@@ -79,9 +79,7 @@ export default function CommandPalette({
         .toLowerCase();
       const hay = `${card.title} ${card.description ?? ''} ${tagNames}`.toLowerCase();
       if (!q || hay.includes(q)) {
-        const colName = card.archivedAt
-          ? 'Archived'
-          : (cardColumnTitle.get(card.id) ?? 'Board');
+        const colName = card.archivedAt ? 'Archived' : (cardColumnTitle.get(card.id) ?? 'Board');
         list.push({
           id: `card:${card.id}`,
           group: 'Cards',
@@ -165,9 +163,7 @@ export default function CommandPalette({
       {
         id: 'cmd:filter-urgent',
         group: 'Actions',
-        label: dueUrgentOnly
-          ? 'Clear Overdue / Today filter'
-          : 'Filter: Overdue or due today',
+        label: dueUrgentOnly ? 'Clear Overdue / Today filter' : 'Filter: Overdue or due today',
         onSelect: () => {
           onToggleDueUrgentOnly();
           onClose();
@@ -346,10 +342,7 @@ export default function CommandPalette({
                     onClick={item.onSelect}
                   >
                     {item.badgeColor && (
-                      <span
-                        className="cmd-palette__dot"
-                        style={{ background: item.badgeColor }}
-                      />
+                      <span className="cmd-palette__dot" style={{ background: item.badgeColor }} />
                     )}
                     <span className="cmd-palette__label">{item.label}</span>
                     {item.hint && <span className="cmd-palette__hint">{item.hint}</span>}
@@ -367,7 +360,18 @@ export default function CommandPalette({
 
 function SearchIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="cmd-palette__icon">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="cmd-palette__icon"
+    >
       <circle cx="11" cy="11" r="8" />
       <path d="m21 21-4.3-4.3" />
     </svg>

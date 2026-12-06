@@ -36,9 +36,7 @@ export default function TagPicker({
     const height = rootRef.current?.offsetHeight ?? 280;
     const left = Math.min(Math.max(r.right - WIDTH, 8), window.innerWidth - WIDTH - 8);
     const top =
-      r.bottom + 6 + height > window.innerHeight
-        ? Math.max(8, r.top - height - 6)
-        : r.bottom + 6;
+      r.bottom + 6 + height > window.innerHeight ? Math.max(8, r.top - height - 6) : r.bottom + 6;
     setPos({ top, left });
   }, [anchorEl]);
 

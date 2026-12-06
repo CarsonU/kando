@@ -173,11 +173,7 @@ export default function Card({
       e.preventDefault();
       const target = api.state.columns[colIndex - 1];
       api.moveCard(card.id, target.id, target.cardIds.length);
-    } else if (
-      e.key === 'ArrowRight' &&
-      colIndex >= 0 &&
-      colIndex < api.state.columns.length - 1
-    ) {
+    } else if (e.key === 'ArrowRight' && colIndex >= 0 && colIndex < api.state.columns.length - 1) {
       e.preventDefault();
       const target = api.state.columns[colIndex + 1];
       api.moveCard(card.id, target.id, target.cardIds.length);
@@ -201,7 +197,14 @@ export default function Card({
         if (target.closest('button')) return;
         onOpen?.();
       }}
-      draggable={!disableDrag && !isOverlay && !pickerOpen && !editingDate && !moveOpen && Boolean(onDragStart)}
+      draggable={
+        !disableDrag &&
+        !isOverlay &&
+        !pickerOpen &&
+        !editingDate &&
+        !moveOpen &&
+        Boolean(onDragStart)
+      }
       onDragStart={(e) => {
         if (disableDrag || !onDragStart) return;
         e.dataTransfer.effectAllowed = 'move';
@@ -218,11 +221,7 @@ export default function Card({
             </span>
           )}
           {cardTags.map((tag) => (
-            <span
-              key={tag.id}
-              className="tag-pill"
-              style={{ '--tag': tag.color } as CSSProperties}
-            >
+            <span key={tag.id} className="tag-pill" style={{ '--tag': tag.color } as CSSProperties}>
               {tag.name}
             </span>
           ))}
@@ -416,7 +415,17 @@ export default function Card({
 
 function EditIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
     </svg>
@@ -425,7 +434,17 @@ function EditIcon() {
 
 function TagIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
       <circle cx="7" cy="7" r="1.2" fill="currentColor" stroke="none" />
     </svg>
@@ -434,7 +453,17 @@ function TagIcon() {
 
 function FlagIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M4 21V4h13l-2 4 2 4H4" />
     </svg>
   );
@@ -442,7 +471,17 @@ function FlagIcon() {
 
 function CalendarIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
     </svg>
@@ -451,7 +490,17 @@ function CalendarIcon() {
 
 function CheckIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M9 11l3 3L22 4" />
       <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
     </svg>
@@ -460,7 +509,17 @@ function CheckIcon() {
 
 function NotesIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M4 6h16M4 12h16M4 18h10" />
     </svg>
   );
@@ -468,7 +527,17 @@ function NotesIcon() {
 
 function MoveIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M5 12h14M13 5l7 7-7 7" />
     </svg>
   );
@@ -476,7 +545,17 @@ function MoveIcon() {
 
 function ArchiveIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <rect x="3" y="4" width="18" height="4" rx="1" />
       <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
       <path d="M10 12h4" />

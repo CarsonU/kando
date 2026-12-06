@@ -74,9 +74,7 @@ export default function TagColumn({
   function commitAdd() {
     if (draft.trim() && firstColumnId) {
       const parsed = parseSmartCardInput(draft, api.state.tags);
-      const mergedTags = Array.from(
-        new Set([...(tag ? [tag.id] : []), ...parsed.tagIds]),
-      );
+      const mergedTags = Array.from(new Set([...(tag ? [tag.id] : []), ...parsed.tagIds]));
       api.addCard(firstColumnId, parsed.title || draft.trim(), {
         tagIds: mergedTags,
         dueDate: parsed.dueDate,

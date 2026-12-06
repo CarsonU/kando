@@ -5,8 +5,9 @@
    border, and shadow stays coherent in both.
 --------------------------------------------------------------------------- */
 :root {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, Helvetica, Arial, sans-serif;
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
 
   --bg: #f4f2ee;
   --bg-gradient-a: #f6f4f0;
@@ -205,7 +206,9 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-col);
   box-shadow: var(--shadow-col);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 .column--drop {
@@ -290,7 +293,9 @@ body {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 0.12s ease, background 0.12s ease;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
 }
 
 .column__delete:hover {
@@ -310,7 +315,9 @@ body {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 0.12s ease, background 0.12s ease;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
 }
 
 .column__collapse:hover {
@@ -380,7 +387,10 @@ body {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   cursor: grab;
-  transition: box-shadow 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+  transition:
+    box-shadow 0.14s ease,
+    transform 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .card:hover {
@@ -445,7 +455,9 @@ body {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 0.12s ease, background 0.12s ease;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
 }
 
 .card__action:hover {
@@ -621,7 +633,9 @@ body {
   border: none;
   border-radius: 7px;
   cursor: pointer;
-  transition: color 0.12s ease, background 0.12s ease;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
 }
 
 .date-picker__calendar:hover {
@@ -926,7 +940,9 @@ body {
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
 .column__add:hover {
@@ -952,7 +968,10 @@ body {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-col);
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .board__add-column-btn:hover {
@@ -1015,7 +1034,10 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .app-header__settings:hover {
@@ -1283,7 +1305,10 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: color 0.14s, background 0.14s, border-color 0.14s;
+  transition:
+    color 0.14s,
+    background 0.14s,
+    border-color 0.14s;
 }
 
 .toolbar-btn:hover {
@@ -1429,7 +1454,9 @@ input:focus-visible {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 0.12s ease, background 0.12s ease;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
 }
 
 .column__archive-all:hover {
@@ -1498,7 +1525,10 @@ input:focus-visible {
   font-weight: 600;
   border-radius: 7px;
   cursor: pointer;
-  transition: color 0.14s, background 0.14s, border-color 0.14s;
+  transition:
+    color 0.14s,
+    background 0.14s,
+    border-color 0.14s;
 }
 
 .archive-item__restore {
@@ -1542,7 +1572,10 @@ input:focus-visible {
   border: none;
   border-radius: 7px;
   cursor: pointer;
-  transition: color 0.14s, background 0.14s, box-shadow 0.14s;
+  transition:
+    color 0.14s,
+    background 0.14s,
+    box-shadow 0.14s;
 }
 
 .toolbar-segmented__btn:hover {
@@ -1558,12 +1591,16 @@ input:focus-visible {
 /* --------------------------------------------------------- priority cards */
 .card--priority {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent), var(--shadow-card);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--shadow-card);
 }
 
 .card--priority:hover {
   border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent), var(--shadow-lift);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--shadow-lift);
 }
 
 .card__priority-badge {
@@ -1886,7 +1923,9 @@ input:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .topbar__title-btn:hover {
@@ -1975,7 +2014,10 @@ input:focus-visible {
   background: var(--surface);
   color: var(--text);
   font-size: 0.8rem;
-  transition: width 0.16s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  transition:
+    width 0.16s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .toolbar-search .toolbar-search__input:focus {
@@ -2051,7 +2093,10 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: color 0.14s, background 0.14s, border-color 0.14s;
+  transition:
+    color 0.14s,
+    background 0.14s,
+    border-color 0.14s;
 }
 
 .toolbar-icon-btn:hover {
@@ -2110,7 +2155,9 @@ input:focus-visible {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
 }
 
 .filter-chip:hover {
@@ -2220,7 +2267,9 @@ input:focus-visible {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-2px);
-  transition: opacity 0.12s ease, transform 0.12s ease;
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
 }
 
 .card:hover .card__hover-bar,
@@ -2269,7 +2318,9 @@ input:focus-visible {
 
 .card--overlay {
   cursor: grabbing;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.22),
+    0 4px 12px rgba(0, 0, 0, 0.12);
   transform: rotate(2deg) scale(1.02);
   border-color: var(--accent);
 }
@@ -2367,7 +2418,10 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: 7px;
   cursor: pointer;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  transition:
+    color 0.12s,
+    background 0.12s,
+    border-color 0.12s;
 }
 
 .drawer__priority-btn:hover,
@@ -2488,7 +2542,10 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s, background 0.12s;
+  transition:
+    color 0.12s,
+    border-color 0.12s,
+    background 0.12s;
 }
 
 .drawer__chip-btn:hover {
@@ -2517,7 +2574,10 @@ input:focus-visible {
   border-radius: var(--radius-pill);
   cursor: pointer;
   opacity: 0.72;
-  transition: opacity 0.12s, border-color 0.12s, background 0.12s;
+  transition:
+    opacity 0.12s,
+    border-color 0.12s,
+    background 0.12s;
 }
 
 .drawer__tag-toggle:hover {
@@ -2650,7 +2710,9 @@ input:focus-visible {
   height: 100%;
   background: var(--accent);
   border-radius: var(--radius-pill);
-  transition: width 0.2s ease, background 0.2s ease;
+  transition:
+    width 0.2s ease,
+    background 0.2s ease;
 }
 
 .drawer__progress-bar.is-complete {
@@ -2762,7 +2824,9 @@ input:focus-visible {
 }
 
 .column--tinted {
-  box-shadow: inset 0 3px 0 var(--col-accent), var(--shadow-col);
+  box-shadow:
+    inset 0 3px 0 var(--col-accent),
+    var(--shadow-col);
 }
 
 .column__color-dot {
@@ -2825,7 +2889,9 @@ input:focus-visible {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: color 0.12s, background 0.12s;
+  transition:
+    color 0.12s,
+    background 0.12s;
 }
 
 .column__menu-btn:hover {
@@ -3049,7 +3115,10 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s, background 0.12s;
+  transition:
+    color 0.12s,
+    border-color 0.12s,
+    background 0.12s;
 }
 
 .settings-accent-btn:hover {
@@ -3280,4 +3349,26 @@ input:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.board__empty {
+  flex: none;
+  width: 288px;
+  padding: 20px 18px;
+  border-radius: var(--radius-col);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+}
+
+.board__empty-title {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.board__empty-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }

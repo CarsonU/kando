@@ -85,9 +85,7 @@ export default function Archive({ api, onClose, onOpenCard }: ArchiveProps) {
                   className="archive-toolbar__btn archive-toolbar__btn--danger"
                   onClick={() => {
                     if (
-                      window.confirm(
-                        `Permanently delete all ${totalArchived} archived card(s)?`,
-                      )
+                      window.confirm(`Permanently delete all ${totalArchived} archived card(s)?`)
                     ) {
                       api.clearArchive();
                     }
@@ -104,9 +102,7 @@ export default function Archive({ api, onClose, onOpenCard }: ArchiveProps) {
                 const cardTags = card.tagIds
                   .map((id) => api.state.tags[id])
                   .filter((t): t is NonNullable<typeof t> => Boolean(t));
-                const origin = card.archivedFrom
-                  ? columnNames[card.archivedFrom]
-                  : undefined;
+                const origin = card.archivedFrom ? columnNames[card.archivedFrom] : undefined;
                 return (
                   <li key={card.id} className="archive-item">
                     <div className="archive-item__info">
@@ -168,8 +164,8 @@ export default function Archive({ api, onClose, onOpenCard }: ArchiveProps) {
             </ul>
           ) : (
             <p className="settings-empty">
-              No archived cards. Archive a card, or use “Archive all” on a column, to move
-              finished work here.
+              No archived cards. Archive a card, or use “Archive all” on a column, to move finished
+              work here.
             </p>
           )}
         </div>

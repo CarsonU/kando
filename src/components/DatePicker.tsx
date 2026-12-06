@@ -51,9 +51,7 @@ export default function DatePicker({ anchorEl, value, onSelect, onClose }: DateP
     const height = rootRef.current?.offsetHeight ?? 320;
     const left = Math.min(Math.max(r.right - WIDTH, 8), window.innerWidth - WIDTH - 8);
     const top =
-      r.bottom + 6 + height > window.innerHeight
-        ? Math.max(8, r.top - height - 6)
-        : r.bottom + 6;
+      r.bottom + 6 + height > window.innerHeight ? Math.max(8, r.top - height - 6) : r.bottom + 6;
     setPos({ top, left });
   }, [anchorEl, showCalendar]);
 
@@ -133,7 +131,17 @@ export default function DatePicker({ anchorEl, value, onSelect, onClose }: DateP
 
 function CalendarIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
     </svg>

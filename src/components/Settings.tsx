@@ -212,8 +212,7 @@ export default function Settings({ api, theme, onClose }: SettingsProps) {
                     onRecolor={(color) => api.updateTag(tag.id, { color })}
                     onDelete={() => {
                       const n = usage[tag.id] ?? 0;
-                      const suffix =
-                        n > 0 ? ` It's used on ${n} card${n === 1 ? '' : 's'}.` : '';
+                      const suffix = n > 0 ? ` It's used on ${n} card${n === 1 ? '' : 's'}.` : '';
                       if (window.confirm(`Delete tag "${tag.name}"?${suffix}`)) {
                         api.deleteTag(tag.id);
                       }
@@ -295,10 +294,7 @@ function SettingsTagRow({ tag, count, onRename, onRecolor, onDelete }: SettingsT
   return (
     <li className="settings-tag">
       <div className="settings-tag__main">
-        <span
-          className="tag-pill settings-tag__pill"
-          style={{ ['--tag' as string]: tag.color }}
-        >
+        <span className="tag-pill settings-tag__pill" style={{ ['--tag' as string]: tag.color }}>
           {name.trim() || tag.name}
         </span>
         <input

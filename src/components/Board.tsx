@@ -33,8 +33,7 @@ interface BoardProps {
 }
 
 type ActiveDrag =
-  | { kind: 'card'; cardId: string; originColumnId: string }
-  | { kind: 'column'; columnId: string };
+  { kind: 'card'; cardId: string; originColumnId: string } | { kind: 'column'; columnId: string };
 
 /**
  * Multi-container Kanban collision strategy: prefer pointerWithin so empty and
@@ -43,9 +42,7 @@ type ActiveDrag =
 const kanbanCollision: CollisionDetection = (args) => {
   // When dragging a column, only collide against other columns.
   if (args.active.data.current?.type === 'column') {
-    const colContainers = args.droppableContainers.filter(
-      (c) => c.data.current?.type === 'column',
-    );
+    const colContainers = args.droppableContainers.filter((c) => c.data.current?.type === 'column');
     return closestCorners({ ...args, droppableContainers: colContainers });
   }
   const pointerCollisions = pointerWithin(args);
@@ -198,8 +195,7 @@ export default function Board({
     setAddingColumn(false);
   }
 
-  const activeCard =
-    activeDrag?.kind === 'card' ? api.state.cards[activeDrag.cardId] : undefined;
+  const activeCard = activeDrag?.kind === 'card' ? api.state.cards[activeDrag.cardId] : undefined;
   const activeColumn =
     activeDrag?.kind === 'column'
       ? api.state.columns.find((c) => c.id === activeDrag.columnId)
@@ -215,10 +211,13 @@ export default function Board({
       onDragCancel={() => setActiveDrag(null)}
     >
       <div className="board">
-        <SortableContext
-          items={columnSortableIds}
-          strategy={horizontalListSortingStrategy}
-        >
+        {api.state.columns.length === 0 && !addingColumn && (
+          <div className="board__empty">
+            <p className="board__empty-title">Your board has no columns yet</p>
+            <p className="board__empty-sub">Add a column to start organizing tasks.</p>
+          </div>
+        )}
+        <SortableContext items={columnSortableIds} strategy={horizontalListSortingStrategy}>
           {api.state.columns.map((column) => (
             <Column
               key={column.id}
@@ -294,10 +293,7 @@ export default function Board({
         ) : activeColumn ? (
           <div className="column-drag-preview">
             {activeColumn.color && (
-              <span
-                className="column__color-dot"
-                style={{ background: activeColumn.color }}
-              />
+              <span className="column__color-dot" style={{ background: activeColumn.color }} />
             )}
             <span className="column-drag-preview__title">{activeColumn.title}</span>
             <span className="column__count">{activeColumn.cardIds.length}</span>

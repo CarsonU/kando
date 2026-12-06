@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { defaultBoard, loadBoard, normalizeBoard, saveBoard } from './storage';
+import { defaultBoard, isValidBoard, loadBoard, normalizeBoard, saveBoard } from './storage';
 
 const mockStorage = new Map<string, string>();
 Object.defineProperty(globalThis, 'localStorage', {
@@ -44,11 +44,15 @@ describe('storage', () => {
     expect(fallback.columns.map((c) => c.title)).toEqual(['To Do', 'In Progress', 'Done']);
   });
 
-  it('saveBoard and loadBoard round-trip a valid board', () => {
+  it('saveBoard and loadBoard round-trip a valid board with rich fields', () => {
     const board = defaultBoard();
+    board.title = 'Roadmap';
     board.columns[0].title = 'Custom';
     saveBoard(board);
     const loaded = loadBoard();
+    expect(loaded.title).toBe('Roadmap');
     expect(loaded.columns[0].title).toBe('Custom');
+    expect(isValidBoard(loaded)).toBe(true);
+    expect(isValidBoard(null)).toBe(false);
   });
 });

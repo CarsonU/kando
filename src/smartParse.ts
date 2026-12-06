@@ -100,7 +100,12 @@ export function parseSmartCardInput(
     const kept: string[] = [];
     for (const word of line.split(/\s+/)) {
       if (!word) continue;
-      if (word === '!' || word === '!!!' || word.toLowerCase() === '!p' || word.toLowerCase() === '!priority') {
+      if (
+        word === '!' ||
+        word === '!!!' ||
+        word.toLowerCase() === '!p' ||
+        word.toLowerCase() === '!priority'
+      ) {
         priority = true;
         hasSmartTokens = true;
         continue;
