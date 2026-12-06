@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BoardState } from './types';
+import type { BoardState, Card, ChecklistItem } from './types';
 import { loadBoard, makeId, normalizeBoard, saveBoard } from './storage';
 import { ConflictError, fetchBoard, fetchVersion, saveBoardRemote } from './api';
+
+export interface AddCardOptions {
+  tagIds?: string[];
+  dueDate?: string;
+  priority?: boolean;
+  description?: string;
+}
 
 /** Connection state to the persistence server, surfaced in the header. */
 export type SyncStatus = 'connecting' | 'synced' | 'saving' | 'offline';
@@ -200,20 +207,48 @@ export function useBoard() {
     };
   }, [applyRemote, flushSave]);
 
-  const addCard = useCallback(
-    (columnId: string, title: string, tagIds: string[] = []) => {
-      const trimmed = title.trim();
-      if (!trimmed) return;
+  const renameBoard = useCallback((title: string) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    setState((prev) => ({ ...prev, title: trimmed }));
+  }, []);
+
+  const importBoard = useCallback(
+    (incoming: Partial<BoardState>) => {
+      const normalized = normalizeBoard(incoming);
       setState((prev) => {
-        const id = makeId();
+        pushUndo('Imported board backup', prev);
+        return normalized;
+      });
+    },
+    [pushUndo],
+  );
+
+  const addCard = useCallback(
+    (columnId: string, title: string, opts: string[] | AddCardOptions = {}) => {
+      const trimmed = title.trim();
+      if (!trimmed) return null;
+      const options: AddCardOptions = Array.isArray(opts) ? { tagIds: opts } : opts;
+      const id = makeId();
+      setState((prev) => {
+        const card: Card = {
+          id,
+          title: trimmed,
+          tagIds: options.tagIds ? [...options.tagIds] : [],
+          createdAt: new Date().toISOString(),
+        };
+        if (options.dueDate) card.dueDate = options.dueDate;
+        if (options.priority) card.priority = true;
+        if (options.description?.trim()) card.description = options.description.trim();
         return {
           ...prev,
-          cards: { ...prev.cards, [id]: { id, title: trimmed, tagIds: [...tagIds] } },
+          cards: { ...prev.cards, [id]: card },
           columns: prev.columns.map((col) =>
             col.id === columnId ? { ...col, cardIds: [...col.cardIds, id] } : col,
           ),
         };
       });
+      return id;
     },
     [],
   );
@@ -227,6 +262,58 @@ export function useBoard() {
         ...prev,
         cards: { ...prev.cards, [cardId]: { ...existing, title: trimmed } },
       };
+    });
+  }, []);
+
+  const updateCardDetails = useCallback(
+    (
+      cardId: string,
+      patch: {
+        title?: string;
+        description?: string;
+        checklist?: ChecklistItem[];
+        dueDate?: string | null;
+        priority?: boolean;
+      },
+    ) => {
+      setState((prev) => {
+        const existing = prev.cards[cardId];
+        if (!existing) return prev;
+        const next: Card = { ...existing };
+        if (patch.title !== undefined) {
+          const trimmed = patch.title.trim();
+          if (trimmed) next.title = trimmed;
+        }
+        if (patch.description !== undefined) {
+          if (patch.description.trim()) next.description = patch.description;
+          else delete next.description;
+        }
+        if (patch.checklist !== undefined) {
+          if (patch.checklist.length > 0) next.checklist = patch.checklist;
+          else delete next.checklist;
+        }
+        if (patch.dueDate !== undefined) {
+          if (patch.dueDate) next.dueDate = patch.dueDate;
+          else delete next.dueDate;
+        }
+        if (patch.priority !== undefined) {
+          if (patch.priority) next.priority = true;
+          else delete next.priority;
+        }
+        return { ...prev, cards: { ...prev.cards, [cardId]: next } };
+      });
+    },
+    [],
+  );
+
+  const toggleChecklistItem = useCallback((cardId: string, itemId: string) => {
+    setState((prev) => {
+      const existing = prev.cards[cardId];
+      if (!existing?.checklist) return prev;
+      const checklist = existing.checklist.map((item) =>
+        item.id === itemId ? { ...item, done: !item.done } : item,
+      );
+      return { ...prev, cards: { ...prev.cards, [cardId]: { ...existing, checklist } } };
     });
   }, []);
 
@@ -511,25 +598,62 @@ export function useBoard() {
     }));
   }, []);
 
-  const deleteColumn = useCallback((columnId: string) => {
-    setState((prev) => {
-      const column = prev.columns.find((col) => col.id === columnId);
-      if (!column) return prev;
-      const cards = { ...prev.cards };
-      for (const id of column.cardIds) delete cards[id];
-      return {
+  const updateColumnMeta = useCallback(
+    (
+      columnId: string,
+      patch: { title?: string; color?: string | null; wipLimit?: number | null },
+    ) => {
+      setState((prev) => ({
         ...prev,
-        cards,
-        columns: prev.columns.filter((col) => col.id !== columnId),
-      };
-    });
-  }, []);
+        columns: prev.columns.map((col) => {
+          if (col.id !== columnId) return col;
+          const next = { ...col };
+          if (patch.title !== undefined) {
+            const trimmed = patch.title.trim();
+            if (trimmed) next.title = trimmed;
+          }
+          if (patch.color !== undefined) {
+            if (patch.color) next.color = patch.color;
+            else delete next.color;
+          }
+          if (patch.wipLimit !== undefined) {
+            if (patch.wipLimit && patch.wipLimit > 0) next.wipLimit = Math.floor(patch.wipLimit);
+            else delete next.wipLimit;
+          }
+          return next;
+        }),
+      }));
+    },
+    [],
+  );
+
+  const deleteColumn = useCallback(
+    (columnId: string) => {
+      setState((prev) => {
+        const column = prev.columns.find((col) => col.id === columnId);
+        if (!column) return prev;
+        pushUndo(`Column "${column.title}" deleted`, prev);
+        const cards = { ...prev.cards };
+        for (const id of column.cardIds) delete cards[id];
+        return {
+          ...prev,
+          cards,
+          columns: prev.columns.filter((col) => col.id !== columnId),
+        };
+      });
+    },
+    [pushUndo],
+  );
 
   return {
     state,
     status,
+    renameBoard,
+    importBoard,
     addCard,
     updateCard,
+    updateCardDetails,
+    toggleChecklistItem,
     deleteCard,
     moveCard,
     setCardDueDate,
@@ -545,6 +669,7 @@ export function useBoard() {
     clearArchive,
     addColumn,
     renameColumn,
+    updateColumnMeta,
     deleteColumn,
     moveColumn,
     undoToast,

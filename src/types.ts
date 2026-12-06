@@ -5,13 +5,25 @@ export interface Tag {
   color: string;
 }
 
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface Card {
   id: string;
   title: string;
+  /** Optional longer notes / description (supports basic formatting). */
+  description?: string;
+  /** Optional subtask checklist items. */
+  checklist?: ChecklistItem[];
   /** ISO date 'YYYY-MM-DD', or undefined when no due date is set. */
   dueDate?: string;
   /** Ids of tags (from BoardState.tags) assigned to this card. */
   tagIds: string[];
+  /** ISO timestamp when created. */
+  createdAt?: string;
   /** ISO timestamp set when the card is archived; absent for active cards. */
   archivedAt?: string;
   /** Id of the column the card was archived from (used to restore it). */
@@ -24,6 +36,10 @@ export interface Column {
   id: string;
   title: string;
   cardIds: string[];
+  /** Optional accent color hex for the column dot/header. */
+  color?: string;
+  /** Optional work-in-progress card limit; highlights count when exceeded. */
+  wipLimit?: number;
 }
 
 /**
@@ -32,6 +48,8 @@ export interface Column {
  * This keeps card moves/reorders to simple splices of id arrays.
  */
 export interface BoardState {
+  /** Custom board name displayed in the header (defaults to 'Kando'). */
+  title?: string;
   columns: Column[];
   cards: Record<string, Card>;
   tags: Record<string, Tag>;
