@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BoardState } from './types';
 import { loadBoard, makeId, saveBoard } from './storage';
-import { fetchBoard, fetchVersion, saveBoardRemote } from './api';
+import { ConflictError, fetchBoard, fetchVersion, saveBoardRemote } from './api';
 
 /** Connection state to the persistence server, surfaced in the header. */
 export type SyncStatus = 'connecting' | 'synced' | 'saving' | 'offline';
@@ -33,26 +33,6 @@ export function useBoard() {
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
 
-  /** Push `latestStateRef.current` to the server, guarding against newer in-flight edits. */
-  const flushSave = useCallback(async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    const rev = localRevRef.current;
-    const payload = latestStateRef.current;
-    setStatus((s) => (s === 'offline' ? s : 'saving'));
-    try {
-      versionRef.current = await saveBoardRemote(payload);
-      if (localRevRef.current === rev) {
-        dirtyRef.current = false;
-        setStatus('synced');
-      }
-    } catch {
-      setStatus('offline'); // leave dirty set so a later change or poll retries
-    } finally {
-      savingRef.current = false;
-    }
-  }, []);
-
   /** Apply a board received from the server without echoing it back as a save. */
   const applyRemote = useCallback((board: BoardState, version: number) => {
     skipSaveRef.current = true;
@@ -61,6 +41,33 @@ export function useBoard() {
     saveBoard(board); // keep the offline cache warm
     setState(board);
   }, []);
+
+  /** Push `latestStateRef.current` to the server, guarding against newer in-flight edits. */
+  const flushSave = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const rev = localRevRef.current;
+    const payload = latestStateRef.current;
+    setStatus((s) => (s === 'offline' ? s : 'saving'));
+    try {
+      const expected = versionRef.current >= 0 ? versionRef.current : undefined;
+      versionRef.current = await saveBoardRemote(payload, expected);
+      if (localRevRef.current === rev) {
+        dirtyRef.current = false;
+        setStatus('synced');
+      }
+    } catch (err) {
+      if (err instanceof ConflictError) {
+        if (err.board) applyRemote(err.board, err.version);
+        else versionRef.current = err.version;
+        setStatus('synced');
+      } else {
+        setStatus('offline'); // leave dirty set so a later change or poll retries
+      }
+    } finally {
+      savingRef.current = false;
+    }
+  }, [applyRemote]);
 
   // Initial hydrate from the server (localStorage has already painted).
   useEffect(() => {
@@ -73,9 +80,18 @@ export function useBoard() {
           applyRemote(board, version); // server wins on load
         } else {
           // Server has no board yet — seed it from what we have locally.
-          const v = await saveBoardRemote(state);
-          if (cancelled) return;
-          versionRef.current = v;
+          try {
+            const v = await saveBoardRemote(state, 0);
+            if (cancelled) return;
+            versionRef.current = v;
+          } catch (err) {
+            if (cancelled) return;
+            if (err instanceof ConflictError && err.board) {
+              applyRemote(err.board, err.version);
+            } else {
+              throw err;
+            }
+          }
         }
         setStatus('synced');
       } catch {

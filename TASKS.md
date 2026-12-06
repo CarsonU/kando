@@ -10,7 +10,7 @@
   - Clear `saveTimer.current` on unmount.
   - Track a monotonic local revision or latest-state ref so an in-flight `PUT` finishing does not clear `dirtyRef.current` if a newer local edit happened while the request was in flight.
 
-- [ ] **Add optimistic locking / version conflict handling (`server/index.mjs`, `src/api.ts`, `src/useBoard.ts`)**
+- [x] **Add optimistic locking / version conflict handling (`server/index.mjs`, `src/api.ts`, `src/useBoard.ts`)**
   - Currently `PUT /api/board` uses unconditional last-write-wins (`doc.version + 1`), which can silently overwrite edits from another device.
   - Have clients send their known `version` and return `409 Conflict` when it does not match, then handle conflict recovery on the client.
 

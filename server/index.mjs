@@ -83,14 +83,26 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'PUT' && pathname === '/api/board') {
       const raw = await readBody(req);
-      let board;
+      let parsed;
       try {
-        board = JSON.parse(raw);
+        parsed = JSON.parse(raw);
       } catch {
         return send(res, 400, { error: 'invalid json' });
       }
+      // Support both { version, board } (optimistic locking) and raw BoardState.
+      const hasEnvelope =
+        parsed && typeof parsed === 'object' && 'board' in parsed && !('columns' in parsed);
+      const board = hasEnvelope ? parsed.board : parsed;
+      const expectedVersion = hasEnvelope ? parsed.version : undefined;
+
       if (!isBoard(board)) return send(res, 400, { error: 'invalid board shape' });
-      // Last write wins — fine for a single user across their own devices.
+      if (typeof expectedVersion === 'number' && expectedVersion !== doc.version) {
+        return send(res, 409, {
+          error: 'version conflict',
+          version: doc.version,
+          board: doc.board,
+        });
+      }
       doc = { version: doc.version + 1, board };
       await persist();
       return send(res, 200, { version: doc.version, board: doc.board });
