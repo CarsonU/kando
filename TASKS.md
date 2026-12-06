@@ -32,7 +32,7 @@
   - Export `normalizeBoard` from `src/storage.ts` and apply it in `applyRemote` (`src/useBoard.ts`) just like `loadBoard()` does.
   - Tighten `isBoard()` in `server/index.mjs` to also validate `tags` and basic card/column structure.
 
-- [ ] **Pause polling when the browser tab is hidden (`src/useBoard.ts`)**
+- [x] **Pause polling when the browser tab is hidden (`src/useBoard.ts`)**
   - Skip polling when `document.visibilityState !== 'visible'` and trigger a sync check when the tab becomes visible again.
 
 ## 3. Testing, Tooling & Repo Hygiene

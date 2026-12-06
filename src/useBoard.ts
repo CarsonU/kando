@@ -136,8 +136,10 @@ export function useBoard() {
 
   // Poll for changes made on other devices and pull them in, or flush
   // pending dirty edits if we were offline and the server is reachable again.
+  // Pause polling while the tab is hidden and sync immediately when visible.
   useEffect(() => {
-    const id = setInterval(async () => {
+    const pollOnce = async () => {
+      if (document.visibilityState !== 'visible') return;
       if (savingRef.current || !hydratedRef.current) return;
       if (dirtyRef.current) {
         // If a debounced save is already scheduled, let it fire on its own.
@@ -157,8 +159,16 @@ export function useBoard() {
       } catch {
         setStatus('offline');
       }
-    }, POLL_INTERVAL_MS);
-    return () => clearInterval(id);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void pollOnce();
+    };
+    const id = setInterval(pollOnce, POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [applyRemote, flushSave]);
 
   const addCard = useCallback(
