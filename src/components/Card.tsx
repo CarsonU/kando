@@ -131,6 +131,11 @@ export default function Card({
 
   function handleCardKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (disableDrag || e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      startEditing();
+      return;
+    }
     if (!e.altKey) return;
     if (e.key === 'ArrowUp' && currentCol && posInCol > 0) {
       e.preventDefault();
@@ -207,6 +212,15 @@ export default function Card({
       )}
 
       <div className="card__actions">
+        <button
+          type="button"
+          className="card__action"
+          aria-label="Edit card"
+          title="Edit (or double-click / Enter)"
+          onClick={startEditing}
+        >
+          <EditIcon />
+        </button>
         <button
           type="button"
           className="card__action"
@@ -334,6 +348,15 @@ export default function Card({
         />
       )}
     </div>
+  );
+}
+
+function EditIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+    </svg>
   );
 }
 

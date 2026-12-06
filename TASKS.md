@@ -58,7 +58,7 @@
   - HTML5 `draggable` does not work on mobile/touch devices and is not keyboard-accessible.
   - Add a "Move to column…" menu on cards (and/or pointer/touch drag + keyboard shortcuts) so cards can be moved without a mouse.
 
-- [ ] **Make card editing discoverable on touch and keyboard (`src/components/Card.tsx`)**
+- [x] **Make card editing discoverable on touch and keyboard (`src/components/Card.tsx`)**
   - Editing currently requires double-clicking the card title (`onDoubleClick`).
   - Add an explicit edit action button (or `Enter` to edit when focused) alongside double-click.
 
