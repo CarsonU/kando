@@ -23,12 +23,19 @@ async function load() {
   }
 }
 
+let persistQueue = Promise.resolve();
+
 /** Atomic write: serialize to a temp file, then rename over the target. */
-async function persist() {
-  await mkdir(DATA_DIR, { recursive: true });
-  const tmp = `${DATA_FILE}.tmp`;
-  await writeFile(tmp, JSON.stringify(doc));
-  await rename(tmp, DATA_FILE);
+function persist() {
+  const run = async () => {
+    await mkdir(DATA_DIR, { recursive: true });
+    const tmp = `${DATA_FILE}.tmp`;
+    await writeFile(tmp, JSON.stringify(doc));
+    await rename(tmp, DATA_FILE);
+  };
+  const next = persistQueue.then(run, run);
+  persistQueue = next.catch(() => {});
+  return next;
 }
 
 function send(res, code, body) {

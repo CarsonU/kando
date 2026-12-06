@@ -14,7 +14,7 @@
   - Currently `PUT /api/board` uses unconditional last-write-wins (`doc.version + 1`), which can silently overwrite edits from another device.
   - Have clients send their known `version` and return `409 Conflict` when it does not match, then handle conflict recovery on the client.
 
-- [ ] **Serialize `persist()` writes on the server (`server/index.mjs`)**
+- [x] **Serialize `persist()` writes on the server (`server/index.mjs`)**
   - Currently `persist()` always writes to a single `${DATA_FILE}.tmp` path without locking, so overlapping `PUT /api/board` requests can interleave `writeFile` and `rename`.
   - Queue/serialize `persist()` calls (or use unique temp filenames + serialized write queue).
 
