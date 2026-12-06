@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Board from './components/Board';
 import TagBoard from './components/TagBoard';
 import BoardToolbar from './components/BoardToolbar';
@@ -14,18 +14,56 @@ const STATUS_LABEL: Record<SyncStatus, string> = {
   offline: 'offline · local only',
 };
 
+const VIEW_PREFS_KEY = 'kanban-view-prefs-v1';
+
+interface ViewPrefs {
+  viewMode: 'board' | 'tags';
+  sortByDue: boolean;
+  filterTagIds: string[];
+  priorityOnly: boolean;
+}
+
+function loadViewPrefs(): ViewPrefs {
+  try {
+    const raw = localStorage.getItem(VIEW_PREFS_KEY);
+    if (!raw) return { viewMode: 'board', sortByDue: false, filterTagIds: [], priorityOnly: false };
+    const parsed = JSON.parse(raw) as Partial<ViewPrefs>;
+    return {
+      viewMode: parsed.viewMode === 'tags' ? 'tags' : 'board',
+      sortByDue: Boolean(parsed.sortByDue),
+      filterTagIds: Array.isArray(parsed.filterTagIds)
+        ? parsed.filterTagIds.filter((id): id is string => typeof id === 'string')
+        : [],
+      priorityOnly: Boolean(parsed.priorityOnly),
+    };
+  } catch {
+    return { viewMode: 'board', sortByDue: false, filterTagIds: [], priorityOnly: false };
+  }
+}
+
 export default function App() {
   const api = useBoard();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
 
-  // View options (not persisted): which screen (board vs by-tag), sort cards by
-  // due date, and filter to cards carrying any of the selected tags.
-  const [viewMode, setViewMode] = useState<'board' | 'tags'>('board');
-  const [sortByDue, setSortByDue] = useState(false);
-  const [filterTagIds, setFilterTagIds] = useState<string[]>([]);
+  // View options (persisted per-device in localStorage).
+  const [initialPrefs] = useState(loadViewPrefs);
+  const [viewMode, setViewMode] = useState<'board' | 'tags'>(initialPrefs.viewMode);
+  const [sortByDue, setSortByDue] = useState(initialPrefs.sortByDue);
+  const [filterTagIds, setFilterTagIds] = useState<string[]>(initialPrefs.filterTagIds);
   const [searchQuery, setSearchQuery] = useState('');
-  const [priorityOnly, setPriorityOnly] = useState(false);
+  const [priorityOnly, setPriorityOnly] = useState(initialPrefs.priorityOnly);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        VIEW_PREFS_KEY,
+        JSON.stringify({ viewMode, sortByDue, filterTagIds, priorityOnly }),
+      );
+    } catch {
+      /* ignore write failures (private mode, quota, etc.) */
+    }
+  }, [viewMode, sortByDue, filterTagIds, priorityOnly]);
 
   // Per-device (not synced) collapsed columns, persisted in localStorage.
   const { collapsed: collapsedColumns, toggle: onToggleCollapse } = useCollapsedColumns();

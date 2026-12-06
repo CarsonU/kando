@@ -66,7 +66,7 @@
   - Add a search input to filter cards by title on the board and in the Archive modal.
   - Consider quick filters for Priority, Overdue/Due soon, and Untagged cards.
 
-- [ ] **Persist view preferences in `localStorage` (`src/App.tsx`)**
+- [x] **Persist view preferences in `localStorage` (`src/App.tsx`)**
   - Persist `viewMode`, `sortByDue`, and `filterTagIds` in `localStorage` (similar to `useCollapsedColumns`) so refreshing doesn't reset the user's active view and filters.
 
 - [ ] **Show column context in Tag View (`src/components/TagColumn.tsx`, `src/components/Card.tsx`)**
