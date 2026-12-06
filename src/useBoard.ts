@@ -29,6 +29,8 @@ export function useBoard() {
   const hydratedRef = useRef(false); // initial server load has settled
   const skipSaveRef = useRef(false); // next state change came FROM the server
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
 
   /** Apply a board received from the server without echoing it back as a save. */
   const applyRemote = useCallback((board: BoardState, version: number) => {
@@ -81,6 +83,7 @@ export function useBoard() {
     dirtyRef.current = true;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
+      saveTimer.current = null;
       savingRef.current = true;
       setStatus((s) => (s === 'offline' ? s : 'saving'));
       try {
@@ -95,11 +98,27 @@ export function useBoard() {
     }, SAVE_DEBOUNCE_MS);
   }, [state]);
 
-  // Poll for changes made on other devices and pull them in.
+  // Poll for changes made on other devices and pull them in, or flush
+  // pending dirty edits if we were offline and the server is reachable again.
   useEffect(() => {
     const id = setInterval(async () => {
-      // Don't clobber unsaved local edits mid-flight.
-      if (dirtyRef.current || savingRef.current || !hydratedRef.current) return;
+      if (savingRef.current || !hydratedRef.current) return;
+      if (dirtyRef.current) {
+        // If a debounced save is already scheduled, let it fire on its own.
+        if (saveTimer.current) return;
+        savingRef.current = true;
+        setStatus((s) => (s === 'offline' ? s : 'saving'));
+        try {
+          versionRef.current = await saveBoardRemote(latestStateRef.current);
+          dirtyRef.current = false;
+          setStatus('synced');
+        } catch {
+          setStatus('offline');
+        } finally {
+          savingRef.current = false;
+        }
+        return;
+      }
       try {
         const version = await fetchVersion();
         if (version !== versionRef.current) {

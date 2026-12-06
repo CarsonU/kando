@@ -2,7 +2,7 @@
 
 ## 1. Sync, Concurrency & Reliability (High Priority)
 
-- [ ] **Retry dirty local edits when reconnecting (`src/useBoard.ts`)**
+- [x] **Retry dirty local edits when reconnecting (`src/useBoard.ts`)**
   - Currently, the 2s poll loop skips execution whenever `dirtyRef.current` is `true`, so edits made while offline are not pushed once the server comes back online until another edit occurs.
   - Check connectivity / flush pending dirty state when the server becomes reachable again.
 
