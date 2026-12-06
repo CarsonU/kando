@@ -29,8 +29,29 @@ export function useBoard() {
   const hydratedRef = useRef(false); // initial server load has settled
   const skipSaveRef = useRef(false); // next state change came FROM the server
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const localRevRef = useRef(0); // incremented on every local edit
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
+
+  /** Push `latestStateRef.current` to the server, guarding against newer in-flight edits. */
+  const flushSave = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const rev = localRevRef.current;
+    const payload = latestStateRef.current;
+    setStatus((s) => (s === 'offline' ? s : 'saving'));
+    try {
+      versionRef.current = await saveBoardRemote(payload);
+      if (localRevRef.current === rev) {
+        dirtyRef.current = false;
+        setStatus('synced');
+      }
+    } catch {
+      setStatus('offline'); // leave dirty set so a later change or poll retries
+    } finally {
+      savingRef.current = false;
+    }
+  }, []);
 
   /** Apply a board received from the server without echoing it back as a save. */
   const applyRemote = useCallback((board: BoardState, version: number) => {
@@ -80,23 +101,21 @@ export function useBoard() {
     saveBoard(state); // always keep the local cache current
     if (!hydratedRef.current) return; // wait until we know the server's state
 
+    localRevRef.current += 1;
     dirtyRef.current = true;
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
+    saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      savingRef.current = true;
-      setStatus((s) => (s === 'offline' ? s : 'saving'));
-      try {
-        versionRef.current = await saveBoardRemote(state);
-        dirtyRef.current = false;
-        setStatus('synced');
-      } catch {
-        setStatus('offline'); // leave dirty set so a later change retries
-      } finally {
-        savingRef.current = false;
-      }
+      void flushSave();
     }, SAVE_DEBOUNCE_MS);
-  }, [state]);
+  }, [state, flushSave]);
+
+  // Clear any pending debounce timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, []);
 
   // Poll for changes made on other devices and pull them in, or flush
   // pending dirty edits if we were offline and the server is reachable again.
@@ -106,17 +125,7 @@ export function useBoard() {
       if (dirtyRef.current) {
         // If a debounced save is already scheduled, let it fire on its own.
         if (saveTimer.current) return;
-        savingRef.current = true;
-        setStatus((s) => (s === 'offline' ? s : 'saving'));
-        try {
-          versionRef.current = await saveBoardRemote(latestStateRef.current);
-          dirtyRef.current = false;
-          setStatus('synced');
-        } catch {
-          setStatus('offline');
-        } finally {
-          savingRef.current = false;
-        }
+        await flushSave();
         return;
       }
       try {
@@ -133,7 +142,7 @@ export function useBoard() {
       }
     }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [applyRemote]);
+  }, [applyRemote, flushSave]);
 
   const addCard = useCallback(
     (columnId: string, title: string, tagIds: string[] = []) => {

@@ -6,7 +6,7 @@
   - Currently, the 2s poll loop skips execution whenever `dirtyRef.current` is `true`, so edits made while offline are not pushed once the server comes back online until another edit occurs.
   - Check connectivity / flush pending dirty state when the server becomes reachable again.
 
-- [ ] **Fix debounce timer cleanup and in-flight save races (`src/useBoard.ts`)**
+- [x] **Fix debounce timer cleanup and in-flight save races (`src/useBoard.ts`)**
   - Clear `saveTimer.current` on unmount.
   - Track a monotonic local revision or latest-state ref so an in-flight `PUT` finishing does not clear `dirtyRef.current` if a newer local edit happened while the request was in flight.
 
