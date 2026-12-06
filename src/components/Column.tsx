@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Column as ColumnType, DragSource } from '../types';
+import type { CSSProperties } from 'react';
+import { useDroppable } from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import type { Card as CardType, Column as ColumnType } from '../types';
 import type { BoardApi } from '../useBoard';
 import { orderCards } from '../cardOrder';
 import { toISODate } from '../dateUtils';
+import { parseSmartCardInput } from '../smartParse';
+import { TAG_COLORS } from '../palette';
 import Card from './Card';
-
-interface DropTarget {
-  columnId: string;
-  index: number;
-}
 
 interface ColumnProps {
   column: ColumnType;
@@ -22,14 +27,7 @@ interface ColumnProps {
   collapsed: boolean;
   onToggleCollapse: (columnId: string) => void;
   onOpenCard: (cardId: string) => void;
-  dragging: DragSource | null;
-  dropTarget: DropTarget | null;
-  setDropTarget: (target: DropTarget | null) => void;
-  onCardDragStart: (cardId: string, fromColumnId: string) => void;
-  onCardDragEnd: () => void;
-  isColumnDragging: boolean;
-  onColumnDragStart: (columnId: string) => void;
-  onColumnDragEnd: () => void;
+  activeCardDragOriginColId: string | null;
 }
 
 export default function Column({
@@ -44,22 +42,34 @@ export default function Column({
   collapsed,
   onToggleCollapse,
   onOpenCard,
-  dragging,
-  dropTarget,
-  setDropTarget,
-  onCardDragStart,
-  onCardDragEnd,
-  isColumnDragging,
-  onColumnDragStart,
-  onColumnDragEnd,
+  activeCardDragOriginColId,
 }: ColumnProps) {
-  const listRef = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState(column.title);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const addRef = useRef<HTMLTextAreaElement>(null);
   const renameRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const {
+    attributes: colAttributes,
+    listeners: colListeners,
+    setNodeRef: setColNodeRef,
+    transform: colTransform,
+    transition: colTransition,
+    isDragging: isColumnDragging,
+  } = useSortable({
+    id: `col:${column.id}`,
+    data: { type: 'column', columnId: column.id },
+  });
+
+  const { setNodeRef: setDropBodyRef, isOver: isBodyOver } = useDroppable({
+    id: `col-drop:${column.id}`,
+    data: { type: 'column-body', columnId: column.id },
+  });
 
   useEffect(() => {
     if (adding) addRef.current?.focus();
@@ -72,11 +82,33 @@ export default function Column({
     }
   }, [renaming]);
 
-  // The ids actually rendered: archived cards drop out (they're already removed
-  // from cardIds, this is a guard), an active tag filter narrows to cards with a
-  // matching tag, "sort by due date" reorders the visible set, and priority
-  // cards float to the top. This is a view transform only — column.cardIds (the
-  // saved order) is never mutated.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocMouseDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onDocMouseDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocMouseDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const activeTotalCount = useMemo(
+    () =>
+      column.cardIds.filter((id) => {
+        const c = api.state.cards[id];
+        return c && !c.archivedAt;
+      }).length,
+    [column.cardIds, api.state.cards],
+  );
+
   const visibleIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const todayIso = toISODate(new Date());
@@ -126,78 +158,26 @@ export default function Column({
     sortByDue,
   ]);
 
-  /**
-   * Compute where the dragged card should land, as an index into this column's
-   * *visible* card list *excluding* the card being dragged. Counts how many
-   * non-dragging cards have their vertical midpoint above the cursor.
-   */
-  function computeIndex(clientY: number): number {
-    const container = listRef.current;
-    if (!container) return column.cardIds.length;
-    const nodes = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-card-id]'),
-    ).filter((node) => node.dataset.cardId !== dragging?.cardId);
-    let index = 0;
-    for (const node of nodes) {
-      const rect = node.getBoundingClientRect();
-      if (clientY > rect.top + rect.height / 2) index += 1;
-    }
-    return index;
-  }
+  const sortableCardIds = useMemo(
+    () => visibleIds.map((id) => `card:${id}`),
+    [visibleIds],
+  );
 
-  function handleDragOver(e: React.DragEvent) {
-    if (!dragging) return;
-    if (sortByDue && dragging.fromColumnId === column.id) {
-      if (dropTarget) setDropTarget(null);
-      return;
-    }
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    // Collapsed columns show no cards to measure, so the card always appends to
-    // the end; just flag the column as the drop target for the highlight.
-    if (collapsed) {
-      if (dropTarget?.columnId !== column.id) {
-        setDropTarget({ columnId: column.id, index: column.cardIds.length });
-      }
-      return;
-    }
-    const index = computeIndex(e.clientY);
-    if (dropTarget?.columnId !== column.id || dropTarget.index !== index) {
-      setDropTarget({ columnId: column.id, index });
-    }
-  }
-
-  function handleDrop(e: React.DragEvent) {
-    if (!dragging) return;
-    e.preventDefault();
-    if (sortByDue && dragging.fromColumnId === column.id) {
-      onCardDragEnd();
-      return;
-    }
-    if (collapsed) {
-      api.moveCard(dragging.cardId, column.id, column.cardIds.length);
-      onCardDragEnd();
-      return;
-    }
-    // computeIndex is relative to the visible list; translate it back to an
-    // index into the full cardIds array so filtering/sorting can't misplace the
-    // card, by locating the visible card it should land in front of.
-    const visibleIndex = computeIndex(e.clientY);
-    const visibleNonDragging = visibleIds.filter((id) => id !== dragging.cardId);
-    const anchorId = visibleNonDragging[visibleIndex] ?? null;
-    const fullNonDragging = column.cardIds.filter((id) => id !== dragging.cardId);
-    const realIndex = anchorId
-      ? Math.max(0, fullNonDragging.indexOf(anchorId))
-      : fullNonDragging.length;
-    api.moveCard(dragging.cardId, column.id, realIndex);
-    onCardDragEnd();
-  }
+  const smartPreview = useMemo(
+    () => (draft.trim() ? parseSmartCardInput(draft, api.state.tags) : null),
+    [draft, api.state.tags],
+  );
 
   function commitAdd() {
     if (draft.trim()) {
-      api.addCard(column.id, draft);
+      const parsed = parseSmartCardInput(draft, api.state.tags);
+      const finalTitle = parsed.title || draft.trim();
+      api.addCard(column.id, finalTitle, {
+        tagIds: parsed.tagIds,
+        dueDate: parsed.dueDate,
+        priority: parsed.priority,
+      });
       setDraft('');
-      // Keep composer open for rapid entry of multiple cards.
       addRef.current?.focus();
     } else {
       setAdding(false);
@@ -211,36 +191,36 @@ export default function Column({
     setRenaming(false);
   }
 
-  // Anchor card that the drop indicator should render before (null => at end).
-  const isDropCol = dropTarget?.columnId === column.id;
-  const visibleNonDragging = visibleIds.filter((id) => id !== dragging?.cardId);
-  const anchorId =
-    isDropCol && dropTarget ? visibleNonDragging[dropTarget.index] ?? null : undefined;
+  const isOverWip = Boolean(column.wipLimit && activeTotalCount > column.wipLimit);
+  const countLabel = column.wipLimit
+    ? `${visibleIds.length}/${column.wipLimit}`
+    : `${visibleIds.length}`;
 
-  const dropIndicator = <div className="drop-indicator" aria-hidden="true" />;
+  const colStyle: CSSProperties = {
+    transform: CSS.Translate.toString(colTransform),
+    transition: colTransition,
+    ...(column.color ? ({ '--col-accent': column.color } as CSSProperties) : {}),
+  };
 
   if (collapsed) {
     return (
       <section
-        className={`column column--collapsed${isDropCol ? ' column--drop' : ''}${
+        ref={(node) => {
+          setColNodeRef(node);
+          setDropBodyRef(node);
+        }}
+        style={colStyle}
+        className={`column column--collapsed${isBodyOver ? ' column--drop' : ''}${
           isColumnDragging ? ' column--dragging' : ''
-        }`}
+        }${column.color ? ' column--tinted' : ''}`}
         data-column-id={column.id}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
       >
         <div
           className="column__grip"
-          draggable
-          role="button"
           aria-label="Drag to reorder column"
           title="Drag to reorder"
-          onDragStart={(e) => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', column.id);
-            onColumnDragStart(column.id);
-          }}
-          onDragEnd={onColumnDragEnd}
+          {...colAttributes}
+          {...colListeners}
         >
           <GripIcon />
         </div>
@@ -254,6 +234,9 @@ export default function Column({
         >
           <ChevronIcon direction="right" />
         </button>
+        {column.color && (
+          <span className="column__color-dot" style={{ background: column.color }} />
+        )}
         <button
           type="button"
           className="column__rail-title"
@@ -262,46 +245,37 @@ export default function Column({
         >
           {column.title}
         </button>
-        <span className="column__count">{visibleIds.length}</span>
+        <span className={`column__count${isOverWip ? ' is-over-wip' : ''}`}>
+          {countLabel}
+        </span>
       </section>
     );
   }
 
+  const hiddenByFilterCount = activeTotalCount - visibleIds.length;
+
   return (
     <section
-      className={`column${isDropCol ? ' column--drop' : ''}${
+      ref={setColNodeRef}
+      style={colStyle}
+      className={`column${isBodyOver ? ' column--drop' : ''}${
         isColumnDragging ? ' column--dragging' : ''
-      }`}
+      }${column.color ? ' column--tinted' : ''}${isOverWip ? ' column--over-wip' : ''}`}
       data-column-id={column.id}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
     >
       <header className="column__header">
         <div
           className="column__grip"
-          draggable
-          role="button"
           aria-label="Drag to reorder column"
           title="Drag to reorder"
-          onDragStart={(e) => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', column.id);
-            onColumnDragStart(column.id);
-          }}
-          onDragEnd={onColumnDragEnd}
+          {...colAttributes}
+          {...colListeners}
         >
           <GripIcon />
         </div>
-        <button
-          type="button"
-          className="column__collapse"
-          aria-label="Collapse column"
-          aria-expanded={true}
-          title="Collapse column"
-          onClick={() => onToggleCollapse(column.id)}
-        >
-          <ChevronIcon direction="left" />
-        </button>
+        {column.color && (
+          <span className="column__color-dot" style={{ background: column.color }} />
+        )}
         {renaming ? (
           <input
             ref={renameRef}
@@ -323,7 +297,7 @@ export default function Column({
           <button
             type="button"
             className="column__title"
-            title="Rename column"
+            title="Click to rename column"
             onClick={() => {
               setTitleDraft(column.title);
               setRenaming(true);
@@ -332,57 +306,174 @@ export default function Column({
             {column.title}
           </button>
         )}
-        <span className="column__count">{visibleIds.length}</span>
-        {column.cardIds.length > 0 && (
-          <button
-            type="button"
-            className="column__archive-all"
-            aria-label="Archive all cards in column"
-            title="Archive all cards"
-            onClick={() => api.archiveAllInColumn(column.id)}
-          >
-            <ArchiveIcon />
-          </button>
-        )}
+        <span
+          className={`column__count${isOverWip ? ' is-over-wip' : ''}`}
+          title={
+            isOverWip
+              ? `WIP limit exceeded (${activeTotalCount} active cards, limit ${column.wipLimit})`
+              : column.wipLimit
+                ? `WIP limit: ${column.wipLimit}`
+                : undefined
+          }
+        >
+          {countLabel}
+        </span>
+
         <button
           type="button"
-          className="column__delete"
-          aria-label="Delete column"
-          title="Delete column"
-          onClick={() => {
-            const count = column.cardIds.length;
-            if (count === 0 || window.confirm(`Delete "${column.title}" and its ${count} card(s)?`)) {
-              api.deleteColumn(column.id);
-            }
-          }}
+          className="column__collapse"
+          aria-label="Collapse column"
+          aria-expanded={true}
+          title="Collapse column"
+          onClick={() => onToggleCollapse(column.id)}
         >
-          &times;
+          <ChevronIcon direction="left" />
         </button>
+
+        <div className="column__menu-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className="column__menu-btn"
+            aria-label="Column options"
+            aria-expanded={menuOpen}
+            title="Column options"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <DotsIcon />
+          </button>
+
+          {menuOpen && (
+            <div className="column-menu" role="menu">
+              <div className="column-menu__section">
+                <div className="column-menu__label">Column color</div>
+                <div className="column-menu__swatches">
+                  <button
+                    type="button"
+                    className={`column-menu__swatch column-menu__swatch--none${
+                      !column.color ? ' is-selected' : ''
+                    }`}
+                    aria-label="No color"
+                    title="None"
+                    onClick={() => api.updateColumnMeta(column.id, { color: null })}
+                  />
+                  {TAG_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`column-menu__swatch${column.color === c ? ' is-selected' : ''}`}
+                      style={{ background: c }}
+                      aria-label={`Color ${c}`}
+                      onClick={() => api.updateColumnMeta(column.id, { color: c })}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="column-menu__section">
+                <div className="column-menu__wip-row">
+                  <span className="column-menu__label">WIP limit</span>
+                  <div className="column-menu__wip-controls">
+                    <button
+                      type="button"
+                      className="column-menu__step"
+                      disabled={!column.wipLimit}
+                      onClick={() =>
+                        api.updateColumnMeta(column.id, {
+                          wipLimit: column.wipLimit && column.wipLimit > 1 ? column.wipLimit - 1 : null,
+                        })
+                      }
+                    >
+                      &minus;
+                    </button>
+                    <span className="column-menu__wip-val">
+                      {column.wipLimit ?? 'Off'}
+                    </span>
+                    <button
+                      type="button"
+                      className="column-menu__step"
+                      onClick={() =>
+                        api.updateColumnMeta(column.id, {
+                          wipLimit: (column.wipLimit ?? 0) + 1,
+                        })
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="column-menu__actions">
+                <button
+                  type="button"
+                  className="column-menu__item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setAdding(true);
+                  }}
+                >
+                  + Add card
+                </button>
+                {column.cardIds.length > 0 && (
+                  <button
+                    type="button"
+                    className="column-menu__item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      api.archiveAllInColumn(column.id);
+                    }}
+                  >
+                    Archive all cards ({column.cardIds.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="column-menu__item column-menu__item--danger"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    const count = column.cardIds.length;
+                    if (
+                      count === 0 ||
+                      window.confirm(`Delete "${column.title}" and its ${count} card(s)?`)
+                    ) {
+                      api.deleteColumn(column.id);
+                    }
+                  }}
+                >
+                  Delete column
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </header>
 
-      <div className="column__list" ref={listRef}>
-        {sortByDue && dragging?.fromColumnId === column.id && (
+      <div className="column__list" ref={setDropBodyRef}>
+        {sortByDue && activeCardDragOriginColId === column.id && (
           <p className="column__sort-hint">Sorted by due date — drag to another column</p>
         )}
-        {visibleIds.map((cardId) => {
-          const card = api.state.cards[cardId];
-          if (!card) return null;
-          return (
-            <div key={cardId} className="column__slot">
-              {anchorId === cardId && dropIndicator}
-              <Card
+
+        <SortableContext items={sortableCardIds} strategy={verticalListSortingStrategy}>
+          {visibleIds.map((cardId) => {
+            const card = api.state.cards[cardId];
+            if (!card) return null;
+            return (
+              <SortableCardSlot
+                key={cardId}
                 card={card}
                 columnId={column.id}
-                isDragging={dragging?.cardId === cardId}
                 api={api}
-                onDragStart={onCardDragStart}
-                onDragEnd={onCardDragEnd}
                 onOpen={() => onOpenCard(cardId)}
               />
-            </div>
-          );
-        })}
-        {isDropCol && anchorId === null && dropIndicator}
+            );
+          })}
+        </SortableContext>
+
+        {visibleIds.length === 0 && hiddenByFilterCount > 0 && (
+          <p className="column__empty-filter">
+            {hiddenByFilterCount} card{hiddenByFilterCount === 1 ? '' : 's'} hidden by filter
+          </p>
+        )}
       </div>
 
       {adding ? (
@@ -390,7 +481,7 @@ export default function Column({
           <textarea
             ref={addRef}
             className="composer__input"
-            placeholder="Card text…"
+            placeholder="Card title… (try #tag ! @tomorrow)"
             rows={2}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -406,6 +497,29 @@ export default function Column({
               }
             }}
           />
+          {smartPreview?.hasSmartTokens && (
+            <div className="composer__smart-preview">
+              {smartPreview.priority && (
+                <span className="card__priority-badge">!!! Priority</span>
+              )}
+              {smartPreview.dueDate && (
+                <span className="due-pill due-pill--today">{smartPreview.dueDate}</span>
+              )}
+              {smartPreview.tagIds.map((tid) => {
+                const tag = api.state.tags[tid];
+                if (!tag) return null;
+                return (
+                  <span
+                    key={tid}
+                    className="tag-pill"
+                    style={{ '--tag': tag.color } as CSSProperties}
+                  >
+                    {tag.name}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
         <button type="button" className="column__add" onClick={() => setAdding(true)}>
@@ -413,6 +527,40 @@ export default function Column({
         </button>
       )}
     </section>
+  );
+}
+
+function SortableCardSlot({
+  card,
+  columnId,
+  api,
+  onOpen,
+}: {
+  card: CardType;
+  columnId: string;
+  api: BoardApi;
+  onOpen: () => void;
+}) {
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: `card:${card.id}`,
+    data: { type: 'card', cardId: card.id, columnId },
+  });
+
+  const style: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="column__slot" {...listeners}>
+      <Card
+        card={card}
+        columnId={columnId}
+        isDragging={isDragging}
+        api={api}
+        onOpen={onOpen}
+      />
+    </div>
   );
 }
 
@@ -437,12 +585,12 @@ function GripIcon() {
   );
 }
 
-function ArchiveIcon() {
+function DotsIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="4" rx="1" />
-      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
-      <path d="M10 12h4" />
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="19" cy="12" r="1.8" />
     </svg>
   );
 }

@@ -3,6 +3,7 @@ import type { Tag } from '../types';
 import type { BoardApi } from '../useBoard';
 import { orderCards } from '../cardOrder';
 import { toISODate } from '../dateUtils';
+import { parseSmartCardInput } from '../smartParse';
 import Card from './Card';
 
 interface TagColumnProps {
@@ -72,7 +73,15 @@ export default function TagColumn({
 
   function commitAdd() {
     if (draft.trim() && firstColumnId) {
-      api.addCard(firstColumnId, draft, tag ? [tag.id] : []);
+      const parsed = parseSmartCardInput(draft, api.state.tags);
+      const mergedTags = Array.from(
+        new Set([...(tag ? [tag.id] : []), ...parsed.tagIds]),
+      );
+      api.addCard(firstColumnId, parsed.title || draft.trim(), {
+        tagIds: mergedTags,
+        dueDate: parsed.dueDate,
+        priority: parsed.priority,
+      });
       setDraft('');
       addRef.current?.focus();
     } else {

@@ -1,12 +1,23 @@
-import { Fragment, useRef, useState } from 'react';
-import type { DragSource } from '../types';
+import { useMemo, useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  closestCorners,
+  pointerWithin,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import type { BoardApi } from '../useBoard';
+import { orderCards } from '../cardOrder';
 import Column from './Column';
-
-interface DropTarget {
-  columnId: string;
-  index: number;
-}
+import Card from './Card';
 
 interface BoardProps {
   api: BoardApi;
@@ -21,6 +32,27 @@ interface BoardProps {
   onOpenCard: (cardId: string) => void;
 }
 
+type ActiveDrag =
+  | { kind: 'card'; cardId: string; originColumnId: string }
+  | { kind: 'column'; columnId: string };
+
+/**
+ * Multi-container Kanban collision strategy: prefer pointerWithin so empty and
+ * collapsed columns register immediately, falling back to closestCorners.
+ */
+const kanbanCollision: CollisionDetection = (args) => {
+  // When dragging a column, only collide against other columns.
+  if (args.active.data.current?.type === 'column') {
+    const colContainers = args.droppableContainers.filter(
+      (c) => c.data.current?.type === 'column',
+    );
+    return closestCorners({ ...args, droppableContainers: colContainers });
+  }
+  const pointerCollisions = pointerWithin(args);
+  if (pointerCollisions.length > 0) return pointerCollisions;
+  return closestCorners(args);
+};
+
 export default function Board({
   api,
   sortByDue,
@@ -33,63 +65,131 @@ export default function Board({
   onToggleCollapse,
   onOpenCard,
 }: BoardProps) {
-  // Card drag context (moving cards within/between columns).
-  const [dragging, setDragging] = useState<DragSource | null>(null);
-  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
-
-  // Column drag context (reordering columns) — kept separate so the two drag
-  // interactions never interfere.
-  const [columnDrag, setColumnDrag] = useState<string | null>(null);
-  const [columnDropIndex, setColumnDropIndex] = useState<number | null>(null);
-
+  const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [addingColumn, setAddingColumn] = useState(false);
   const [columnDraft, setColumnDraft] = useState('');
-  const boardRef = useRef<HTMLDivElement>(null);
 
-  function onCardDragStart(cardId: string, fromColumnId: string) {
-    setDragging({ cardId, fromColumnId });
-  }
-  function onCardDragEnd() {
-    setDragging(null);
-    setDropTarget(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 5 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 180, tolerance: 6 },
+    }),
+  );
+
+  const columnSortableIds = useMemo(
+    () => api.state.columns.map((c) => `col:${c.id}`),
+    [api.state.columns],
+  );
+
+  function findCardColumnId(cardId: string): string | null {
+    const col = api.state.columns.find((c) => c.cardIds.includes(cardId));
+    return col ? col.id : null;
   }
 
-  function onColumnDragStart(columnId: string) {
-    setColumnDrag(columnId);
-  }
-  function onColumnDragEnd() {
-    setColumnDrag(null);
-    setColumnDropIndex(null);
-  }
-
-  /** Insertion index among columns (excluding the dragged one) from cursor X. */
-  function computeColumnIndex(clientX: number): number {
-    const board = boardRef.current;
-    if (!board) return api.state.columns.length;
-    const nodes = Array.from(
-      board.querySelectorAll<HTMLElement>('[data-column-id]'),
-    ).filter((node) => node.dataset.columnId !== columnDrag);
-    let index = 0;
-    for (const node of nodes) {
-      const rect = node.getBoundingClientRect();
-      if (clientX > rect.left + rect.width / 2) index += 1;
+  function resolveOverColumnId(over: DragOverEvent['over']): string | null {
+    if (!over) return null;
+    const data = over.data.current;
+    if (data?.type === 'card') {
+      return findCardColumnId(data.cardId as string) ?? (data.columnId as string);
     }
-    return index;
+    if (data?.type === 'column' || data?.type === 'column-body') {
+      return data.columnId as string;
+    }
+    return null;
   }
 
-  function handleBoardDragOver(e: React.DragEvent) {
-    if (!columnDrag) return; // let card drag be handled inside the column
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    const index = computeColumnIndex(e.clientX);
-    if (columnDropIndex !== index) setColumnDropIndex(index);
+  function handleDragStart(event: DragStartEvent) {
+    const data = event.active.data.current;
+    if (data?.type === 'card') {
+      const cardId = data.cardId as string;
+      const originColumnId = findCardColumnId(cardId) ?? (data.columnId as string);
+      setActiveDrag({ kind: 'card', cardId, originColumnId });
+    } else if (data?.type === 'column') {
+      setActiveDrag({ kind: 'column', columnId: data.columnId as string });
+    }
   }
 
-  function handleBoardDrop(e: React.DragEvent) {
-    if (!columnDrag) return;
-    e.preventDefault();
-    api.moveColumn(columnDrag, computeColumnIndex(e.clientX));
-    onColumnDragEnd();
+  function handleDragOver(event: DragOverEvent) {
+    if (!activeDrag || activeDrag.kind !== 'card') return;
+    const { over } = event;
+    if (!over) return;
+
+    const currentColId = findCardColumnId(activeDrag.cardId);
+    const overColId = resolveOverColumnId(over);
+    if (!currentColId || !overColId || currentColId === overColId) return;
+
+    // Cross-column hover: move the card into the target column immediately so
+    // cards in the target column smoothly glide apart to preview the landing spot.
+    const targetCol = api.state.columns.find((c) => c.id === overColId);
+    if (!targetCol) return;
+
+    if (collapsedColumns.has(overColId)) {
+      return; // wait until drop for collapsed columns
+    }
+
+    const overData = over.data.current;
+    if (overData?.type === 'card') {
+      const overCardId = overData.cardId as string;
+      const idx = targetCol.cardIds.indexOf(overCardId);
+      const insertAt = idx >= 0 ? idx : targetCol.cardIds.length;
+      api.moveCard(activeDrag.cardId, overColId, insertAt);
+    } else {
+      api.moveCard(activeDrag.cardId, overColId, targetCol.cardIds.length);
+    }
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const drag = activeDrag;
+    setActiveDrag(null);
+    if (!drag) return;
+
+    const { over } = event;
+    if (!over) return;
+
+    if (drag.kind === 'column') {
+      const overColId = resolveOverColumnId(over);
+      if (!overColId || overColId === drag.columnId) return;
+      const toIndex = api.state.columns.findIndex((c) => c.id === overColId);
+      if (toIndex >= 0) {
+        api.moveColumn(drag.columnId, toIndex);
+      }
+      return;
+    }
+
+    // Card drop
+    const overColId = resolveOverColumnId(over);
+    if (!overColId) return;
+    const targetCol = api.state.columns.find((c) => c.id === overColId);
+    if (!targetCol) return;
+
+    if (collapsedColumns.has(overColId)) {
+      api.moveCard(drag.cardId, overColId, targetCol.cardIds.length);
+      return;
+    }
+
+    if (sortByDue && drag.originColumnId === overColId) {
+      return;
+    }
+
+    const overData = over.data.current;
+    if (overData?.type === 'card' && overData.cardId !== drag.cardId) {
+      const overCardId = overData.cardId as string;
+      // Order within visible set, then map back to full column.cardIds index.
+      const ordered = orderCards(targetCol.cardIds, api.state.cards, { sortByDue });
+      const fromVisible = ordered.indexOf(drag.cardId);
+      const toVisible = ordered.indexOf(overCardId);
+      const nonDraggingOrdered = ordered.filter((id) => id !== drag.cardId);
+      const insertVisibleIdx =
+        fromVisible !== -1 && fromVisible < toVisible ? toVisible : Math.max(0, toVisible);
+      const anchorId = nonDraggingOrdered[insertVisibleIdx] ?? null;
+      const fullNonDragging = targetCol.cardIds.filter((id) => id !== drag.cardId);
+      const realIndex = anchorId
+        ? Math.max(0, fullNonDragging.indexOf(anchorId))
+        : fullNonDragging.length;
+      api.moveCard(drag.cardId, overColId, realIndex);
+    }
   }
 
   function commitAddColumn() {
@@ -98,70 +198,112 @@ export default function Board({
     setAddingColumn(false);
   }
 
-  const columnIndicator = <div className="column-drop-indicator" aria-hidden="true" />;
+  const activeCard =
+    activeDrag?.kind === 'card' ? api.state.cards[activeDrag.cardId] : undefined;
+  const activeColumn =
+    activeDrag?.kind === 'column'
+      ? api.state.columns.find((c) => c.id === activeDrag.columnId)
+      : undefined;
 
   return (
-    <div className="board" ref={boardRef} onDragOver={handleBoardDragOver} onDrop={handleBoardDrop}>
-      {api.state.columns.map((column, i) => (
-        <Fragment key={column.id}>
-          {columnDrag && columnDropIndex === i && columnIndicator}
-          <Column
-            column={column}
-            api={api}
-            sortByDue={sortByDue}
-            filterTagIds={filterTagIds}
-            searchQuery={searchQuery}
-            priorityOnly={priorityOnly}
-            dueUrgentOnly={dueUrgentOnly}
-            untaggedOnly={untaggedOnly}
-            collapsed={collapsedColumns.has(column.id)}
-            onToggleCollapse={onToggleCollapse}
-            onOpenCard={onOpenCard}
-            dragging={dragging}
-            dropTarget={dropTarget}
-            setDropTarget={setDropTarget}
-            onCardDragStart={onCardDragStart}
-            onCardDragEnd={onCardDragEnd}
-            isColumnDragging={columnDrag === column.id}
-            onColumnDragStart={onColumnDragStart}
-            onColumnDragEnd={onColumnDragEnd}
-          />
-        </Fragment>
-      ))}
-      {columnDrag && columnDropIndex === api.state.columns.length && columnIndicator}
+    <DndContext
+      sensors={sensors}
+      collisionDetection={kanbanCollision}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveDrag(null)}
+    >
+      <div className="board">
+        <SortableContext
+          items={columnSortableIds}
+          strategy={horizontalListSortingStrategy}
+        >
+          {api.state.columns.map((column) => (
+            <Column
+              key={column.id}
+              column={column}
+              api={api}
+              sortByDue={sortByDue}
+              filterTagIds={filterTagIds}
+              searchQuery={searchQuery}
+              priorityOnly={priorityOnly}
+              dueUrgentOnly={dueUrgentOnly}
+              untaggedOnly={untaggedOnly}
+              collapsed={collapsedColumns.has(column.id)}
+              onToggleCollapse={onToggleCollapse}
+              onOpenCard={onOpenCard}
+              activeCardDragOriginColId={
+                activeDrag?.kind === 'card' ? activeDrag.originColumnId : null
+              }
+            />
+          ))}
+        </SortableContext>
 
-      <div className="board__add-column">
-        {addingColumn ? (
-          <div className="composer composer--column">
-            <input
-              autoFocus
-              className="composer__input"
-              placeholder="Column name…"
-              value={columnDraft}
-              onChange={(e) => setColumnDraft(e.target.value)}
-              onBlur={commitAddColumn}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  commitAddColumn();
-                } else if (e.key === 'Escape') {
-                  e.preventDefault();
-                  setColumnDraft('');
-                  setAddingColumn(false);
-                }
-              }}
+        <div className="board__add-column">
+          {addingColumn ? (
+            <div className="composer composer--column">
+              <input
+                autoFocus
+                className="composer__input"
+                placeholder="Column name…"
+                value={columnDraft}
+                onChange={(e) => setColumnDraft(e.target.value)}
+                onBlur={commitAddColumn}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitAddColumn();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setColumnDraft('');
+                    setAddingColumn(false);
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="board__add-column-btn"
+              onClick={() => setAddingColumn(true)}
+            >
+              + Add column
+            </button>
+          )}
+        </div>
+      </div>
+
+      <DragOverlay
+        dropAnimation={{
+          duration: 160,
+          easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+        }}
+      >
+        {activeCard ? (
+          <div style={{ width: 270 }}>
+            <Card
+              card={activeCard}
+              columnId={activeDrag?.kind === 'card' ? activeDrag.originColumnId : ''}
+              isDragging={false}
+              api={api}
+              isOverlay
+              disableDrag
             />
           </div>
-        ) : (
-          <button
-            type="button"
-            className="board__add-column-btn"
-            onClick={() => setAddingColumn(true)}
-          >
-            + Add column
-          </button>
-        )}
-      </div>
-    </div>
+        ) : activeColumn ? (
+          <div className="column-drag-preview">
+            {activeColumn.color && (
+              <span
+                className="column__color-dot"
+                style={{ background: activeColumn.color }}
+              />
+            )}
+            <span className="column-drag-preview__title">{activeColumn.title}</span>
+            <span className="column__count">{activeColumn.cardIds.length}</span>
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }
