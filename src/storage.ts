@@ -1,5 +1,6 @@
 import type { BoardState, Card } from './types';
 import { TAG_COLORS } from './palette';
+import { toISODate } from './dateUtils';
 
 const STORAGE_KEY = 'kanban-board-v1';
 
@@ -15,7 +16,7 @@ export function makeId(): string {
 function isoDate(daysFromNow: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysFromNow);
-  return d.toISOString().slice(0, 10);
+  return toISODate(d);
 }
 
 /** The board shown the very first time, before the user has changed anything. */

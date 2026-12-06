@@ -20,7 +20,7 @@
 
 ## 2. Minor Bugs & Edge Cases
 
-- [ ] **Use local calendar date in `defaultBoard()` (`src/storage.ts`)**
+- [x] **Use local calendar date in `defaultBoard()` (`src/storage.ts`)**
   - `isoDate()` calls `d.toISOString().slice(0, 10)` (UTC) despite the comment saying local time.
   - Reuse `toISODate` from `src/dateUtils.ts` so default due dates match the user's local calendar day.
 
