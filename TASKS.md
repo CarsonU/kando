@@ -28,7 +28,7 @@
   - `data += chunk` decodes UTF-8 chunks individually, which can corrupt multi-byte characters (e.g., emoji) split across chunks.
   - Collect `Buffer` chunks in an array and decode once with `Buffer.concat(chunks).toString('utf8')`.
 
-- [ ] **Normalize & validate server board payloads (`src/storage.ts`, `src/useBoard.ts`, `server/index.mjs`)**
+- [x] **Normalize & validate server board payloads (`src/storage.ts`, `src/useBoard.ts`, `server/index.mjs`)**
   - Export `normalizeBoard` from `src/storage.ts` and apply it in `applyRemote` (`src/useBoard.ts`) just like `loadBoard()` does.
   - Tighten `isBoard()` in `server/index.mjs` to also validate `tags` and basic card/column structure.
 

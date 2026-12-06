@@ -66,14 +66,26 @@ function readBody(req) {
   });
 }
 
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 function isBoard(value) {
-  return (
-    value &&
-    typeof value === 'object' &&
-    Array.isArray(value.columns) &&
-    value.cards &&
-    typeof value.cards === 'object'
-  );
+  if (!isPlainObject(value)) return false;
+  if (!Array.isArray(value.columns)) return false;
+  for (const col of value.columns) {
+    if (
+      !isPlainObject(col) ||
+      typeof col.id !== 'string' ||
+      typeof col.title !== 'string' ||
+      !Array.isArray(col.cardIds)
+    ) {
+      return false;
+    }
+  }
+  if (!isPlainObject(value.cards)) return false;
+  if (value.tags !== undefined && !isPlainObject(value.tags)) return false;
+  return true;
 }
 
 const server = http.createServer(async (req, res) => {

@@ -69,16 +69,24 @@ function isValidBoard(value: unknown): value is Partial<BoardState> {
  * destructive migration: ensure `tags` exists and every card has a `tagIds`
  * array.
  */
-function normalizeBoard(state: Partial<BoardState>): BoardState {
-  const cards = state.cards ?? {};
-  for (const id of Object.keys(cards)) {
-    const card = cards[id];
-    if (!Array.isArray(card.tagIds)) card.tagIds = [];
+export function normalizeBoard(state: Partial<BoardState>): BoardState {
+  const rawCards = state.cards ?? {};
+  const cards: BoardState['cards'] = {};
+  for (const id of Object.keys(rawCards)) {
+    const card = rawCards[id];
+    if (!card || typeof card !== 'object') continue;
+    cards[id] = Array.isArray(card.tagIds) ? card : { ...card, tagIds: [] };
   }
+  const columns = Array.isArray(state.columns)
+    ? state.columns.map((col) => ({
+        ...col,
+        cardIds: Array.isArray(col.cardIds) ? col.cardIds : [],
+      }))
+    : [];
   return {
-    columns: state.columns ?? [],
-    cards: cards as BoardState['cards'],
-    tags: state.tags ?? {},
+    columns,
+    cards,
+    tags: state.tags && typeof state.tags === 'object' ? state.tags : {},
   };
 }
 

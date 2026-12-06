@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BoardState } from './types';
-import { loadBoard, makeId, saveBoard } from './storage';
+import { loadBoard, makeId, normalizeBoard, saveBoard } from './storage';
 import { ConflictError, fetchBoard, fetchVersion, saveBoardRemote } from './api';
 
 /** Connection state to the persistence server, surfaced in the header. */
@@ -35,11 +35,12 @@ export function useBoard() {
 
   /** Apply a board received from the server without echoing it back as a save. */
   const applyRemote = useCallback((board: BoardState, version: number) => {
+    const normalized = normalizeBoard(board);
     skipSaveRef.current = true;
     versionRef.current = version;
     dirtyRef.current = false;
-    saveBoard(board); // keep the offline cache warm
-    setState(board);
+    saveBoard(normalized); // keep the offline cache warm
+    setState(normalized);
   }, []);
 
   /** Push `latestStateRef.current` to the server, guarding against newer in-flight edits. */
