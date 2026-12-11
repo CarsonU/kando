@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Tag } from '../types';
 import type { BoardApi } from '../useBoard';
 import { orderCards } from '../cardOrder';
-import { toISODate } from '../dateUtils';
 import { parseSmartCardInput } from '../smartParse';
+import { useTodayIso } from '../useTodayIso';
 import Card from './Card';
 
 interface TagColumnProps {
@@ -39,9 +39,10 @@ export default function TagColumn({
     if (adding) addRef.current?.focus();
   }, [adding]);
 
+  const todayIso = useTodayIso();
+
   const visibleIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const todayIso = toISODate(new Date());
     const ids = Object.values(api.state.cards)
       .filter((c) => {
         if (c.archivedAt) return false;
@@ -58,7 +59,7 @@ export default function TagColumn({
       })
       .map((c) => c.id);
     return orderCards(ids, api.state.cards, { sortByDue });
-  }, [api.state.cards, tag, sortByDue, searchQuery, priorityOnly, dueUrgentOnly]);
+  }, [api.state.cards, tag, sortByDue, searchQuery, priorityOnly, dueUrgentOnly, todayIso]);
 
   const firstColumn = api.state.columns[0];
   const firstColumnId = firstColumn?.id;

@@ -3,7 +3,14 @@ import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import type { BoardApi } from '../useBoard';
 import { makeId } from '../storage';
-import { formatSmartDue, getDueTone, isCompletedColumnTitle, toISODate } from '../dateUtils';
+import {
+  formatSmartDue,
+  getDueTone,
+  isCompletedColumnTitle,
+  parseISODate,
+  toISODate,
+} from '../dateUtils';
+import { useTodayIso } from '../useTodayIso';
 import { TAG_COLORS, DEFAULT_TAG_COLOR } from '../palette';
 import DatePicker from './DatePicker';
 
@@ -29,6 +36,7 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(DEFAULT_TAG_COLOR);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const todayIso = useTodayIso();
 
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const dueBtnRef = useRef<HTMLButtonElement>(null);
@@ -133,9 +141,10 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
     }
   }
 
+  const today = parseISODate(todayIso);
   const isCompletedCol = isCompletedColumnTitle(currentColumn?.title);
   const dueTone = card.dueDate
-    ? getDueTone(card.dueDate, { isCompletedColumn: isCompletedCol })
+    ? getDueTone(card.dueDate, { isCompletedColumn: isCompletedCol, now: today })
     : null;
 
   return createPortal(
@@ -257,7 +266,7 @@ export default function CardDetailModal({ cardId, api, onClose }: CardDetailModa
                 >
                   <CalendarIcon />
                   {card.dueDate
-                    ? `${formatSmartDue(card.dueDate)} (${card.dueDate})`
+                    ? `${formatSmartDue(card.dueDate, today)} (${card.dueDate})`
                     : 'Pick date…'}
                 </button>
                 <div className="drawer__quick-dates">

@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  addDaysISO,
-  buildCalendarCells,
-  nextMondayISO,
-  parseISODate,
-  toISODate,
-} from '../dateUtils';
+import { addDaysISO, buildCalendarCells, nextMondayISO, parseISODate } from '../dateUtils';
+import { useTodayIso } from '../useTodayIso';
 
 interface DatePickerProps {
   anchorEl: HTMLElement | null;
@@ -24,17 +19,13 @@ export default function DatePicker({ anchorEl, value, onSelect, onClose }: DateP
   const rootRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: -9999, left: -9999 });
 
-  const [today] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
+  const todayIso = useTodayIso();
+  const today = useMemo(() => parseISODate(todayIso), [todayIso]);
 
   const initialFocusDate = value ? parseISODate(value) : today;
   const [viewYear, setViewYear] = useState(() => initialFocusDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialFocusDate.getMonth());
 
-  const todayIso = useMemo(() => toISODate(today), [today]);
   const tomorrowIso = useMemo(() => addDaysISO(today, 1), [today]);
   const nextMonIso = useMemo(() => {
     const nm = nextMondayISO(today);

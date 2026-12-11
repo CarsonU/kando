@@ -6,8 +6,8 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Card as CardType, Column as ColumnType } from '../types';
 import type { BoardApi } from '../useBoard';
 import { orderCards } from '../cardOrder';
-import { toISODate } from '../dateUtils';
 import { parseSmartCardInput } from '../smartParse';
+import { useTodayIso } from '../useTodayIso';
 import { TAG_COLORS } from '../palette';
 import Card from './Card';
 
@@ -105,9 +105,10 @@ export default function Column({
     [column.cardIds, api.state.cards],
   );
 
+  const todayIso = useTodayIso();
+
   const visibleIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const todayIso = toISODate(new Date());
     let ids = column.cardIds.filter((id) => {
       const c = api.state.cards[id];
       return c && !c.archivedAt;
@@ -150,6 +151,7 @@ export default function Column({
     dueUrgentOnly,
     searchQuery,
     sortByDue,
+    todayIso,
   ]);
 
   const sortableCardIds = useMemo(() => visibleIds.map((id) => `card:${id}`), [visibleIds]);

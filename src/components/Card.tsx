@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Card as CardType } from '../types';
 import type { BoardApi } from '../useBoard';
-import { formatSmartDue, getDueTone, isCompletedColumnTitle } from '../dateUtils';
+import { formatSmartDue, getDueTone, isCompletedColumnTitle, parseISODate } from '../dateUtils';
+import { useTodayIso } from '../useTodayIso';
 import TagPicker from './TagPicker';
 import DatePicker from './DatePicker';
 
@@ -41,6 +42,8 @@ export default function Card({
   const [editingDate, setEditingDate] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const todayIso = useTodayIso();
+  const today = parseISODate(todayIso);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const moveRef = useRef<HTMLDivElement>(null);
@@ -259,6 +262,7 @@ export default function Card({
               type="button"
               className={`due-pill due-pill--${getDueTone(card.dueDate, {
                 isCompletedColumn: isCompletedCol,
+                now: today,
               })}`}
               title={`Due ${card.dueDate} — click or press D to change`}
               onClick={(e) => {
@@ -267,7 +271,7 @@ export default function Card({
               }}
             >
               <CalendarIcon />
-              {formatSmartDue(card.dueDate)}
+              {formatSmartDue(card.dueDate, today)}
             </button>
           )}
           {checkTotal > 0 && (
